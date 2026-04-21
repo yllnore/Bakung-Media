@@ -1,0 +1,2581 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRD — Bakung Media</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --ink: #0f0e0d;
+    --ink-soft: #3a3530;
+    --ink-muted: #6b6560;
+    --paper: #faf8f5;
+    --paper-warm: #f3f0ea;
+    --paper-dark: #e8e3d9;
+    --accent: #c8401a;
+    --accent-light: #e05a2e;
+    --accent-pale: #fdf0eb;
+    --gold: #b8960c;
+    --rule: #d4cec4;
+    --sidebar-bg: #1a1714;
+    --sidebar-text: #e8e3d9;
+    --sidebar-muted: #8a8075;
+    --sidebar-accent: #e05a2e;
+    --sidebar-hover: #2a2520;
+    --tag-bg: #e8e3d9;
+    --tag-text: #3a3530;
+    --code-bg: #1e1b18;
+    --code-text: #e8e3d9;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Source Serif 4', Georgia, serif;
+    background: var(--paper);
+    color: var(--ink);
+    display: flex;
+    min-height: 100vh;
+    line-height: 1.7;
+  }
+
+  /* ── SIDEBAR ── */
+  #sidebar {
+    width: 280px;
+    min-width: 280px;
+    background: var(--sidebar-bg);
+    color: var(--sidebar-text);
+    position: fixed;
+    top: 0; left: 0;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #sidebar::-webkit-scrollbar { width: 4px; }
+  #sidebar::-webkit-scrollbar-track { background: transparent; }
+  #sidebar::-webkit-scrollbar-thumb { background: #3a3530; border-radius: 2px; }
+
+  .sidebar-header {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid #2a2520;
+    flex-shrink: 0;
+  }
+
+  .sidebar-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: -0.5px;
+    margin-bottom: 4px;
+  }
+
+  .sidebar-logo span {
+    color: var(--sidebar-accent);
+  }
+
+  .sidebar-subtitle {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--sidebar-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .sidebar-meta {
+    padding: 14px 24px;
+    border-bottom: 1px solid #2a2520;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .meta-item {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--sidebar-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .meta-item strong { color: var(--sidebar-text); font-weight: 500; }
+
+  .nav-section-label {
+    padding: 16px 24px 6px;
+    font-size: 9px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--sidebar-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .nav-item {
+    display: block;
+    padding: 7px 24px;
+    color: var(--sidebar-muted);
+    text-decoration: none;
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    transition: all 0.15s;
+    border-left: 2px solid transparent;
+    line-height: 1.4;
+  }
+
+  .nav-item:hover {
+    background: var(--sidebar-hover);
+    color: var(--sidebar-text);
+    border-left-color: var(--sidebar-accent);
+  }
+
+  .nav-item.active {
+    color: #fff;
+    border-left-color: var(--sidebar-accent);
+    background: rgba(224, 90, 46, 0.08);
+  }
+
+  .nav-num {
+    color: var(--sidebar-accent);
+    margin-right: 6px;
+    opacity: 0.8;
+    font-size: 10px;
+  }
+
+  /* ── MAIN CONTENT ── */
+  #main {
+    margin-left: 280px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* ── COVER ── */
+  .cover {
+    background: var(--sidebar-bg);
+    color: #fff;
+    padding: 80px 80px 60px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cover::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 500px; height: 100%;
+    background: radial-gradient(ellipse at 80% 50%, rgba(200, 64, 26, 0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .cover-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--sidebar-accent);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .cover-eyebrow::before {
+    content: '';
+    display: block;
+    width: 32px;
+    height: 1px;
+    background: var(--sidebar-accent);
+  }
+
+  .cover-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(42px, 6vw, 72px);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -2px;
+    margin-bottom: 8px;
+  }
+
+  .cover-title span { color: var(--sidebar-accent); }
+
+  .cover-subtitle {
+    font-family: 'Source Serif 4', serif;
+    font-size: 18px;
+    color: #b0a89e;
+    font-style: italic;
+    margin-bottom: 48px;
+    font-weight: 300;
+  }
+
+  .cover-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 24px;
+    padding-top: 32px;
+    border-top: 1px solid #2a2520;
+  }
+
+  .cover-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .cover-stat-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--sidebar-muted);
+  }
+
+  .cover-stat-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .cover-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 32px;
+  }
+
+  .cover-tag {
+    padding: 4px 12px;
+    border: 1px solid #2a2520;
+    border-radius: 2px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--sidebar-muted);
+    letter-spacing: 0.5px;
+  }
+
+  /* ── SECTIONS ── */
+  .section {
+    padding: 60px 80px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .section:last-child { border-bottom: none; }
+
+  .section-alt { background: var(--paper-warm); }
+
+  .section-dark {
+    background: var(--sidebar-bg);
+    color: var(--sidebar-text);
+  }
+
+  .section-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-number::after {
+    content: '';
+    display: block;
+    flex: 1;
+    height: 1px;
+    background: var(--rule);
+    max-width: 60px;
+  }
+
+  .section-dark .section-number::after { background: #2a2520; }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 4vw, 42px);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -1px;
+    margin-bottom: 32px;
+    color: var(--ink);
+  }
+
+  .section-dark h1 { color: #fff; }
+
+  h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    font-weight: 700;
+    margin-top: 40px;
+    margin-bottom: 16px;
+    color: var(--ink);
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--accent);
+    display: inline-block;
+  }
+
+  .section-dark h2 { color: #fff; border-color: var(--sidebar-accent); }
+
+  h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    font-weight: 600;
+    margin-top: 28px;
+    margin-bottom: 10px;
+    color: var(--ink);
+  }
+
+  .section-dark h3 { color: var(--sidebar-text); }
+
+  h4 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-top: 20px;
+    margin-bottom: 8px;
+  }
+
+  .section-dark h4 { color: var(--sidebar-accent); }
+
+  p {
+    font-size: 15.5px;
+    line-height: 1.8;
+    color: var(--ink-soft);
+    margin-bottom: 14px;
+    max-width: 720px;
+  }
+
+  .section-dark p { color: #b0a89e; }
+
+  .lead {
+    font-size: 17px;
+    line-height: 1.75;
+    color: var(--ink-soft);
+    font-style: italic;
+    font-weight: 300;
+    margin-bottom: 28px;
+    max-width: 680px;
+    padding-left: 20px;
+    border-left: 3px solid var(--accent);
+  }
+
+  .section-dark .lead { color: #c4bcb0; border-color: var(--sidebar-accent); }
+
+  /* ── COMPONENTS ── */
+  ul, ol {
+    padding-left: 20px;
+    margin-bottom: 14px;
+    max-width: 720px;
+  }
+
+  li {
+    font-size: 15px;
+    line-height: 1.75;
+    color: var(--ink-soft);
+    margin-bottom: 5px;
+  }
+
+  .section-dark li { color: #b0a89e; }
+
+  li strong { color: var(--ink); }
+  .section-dark li strong { color: #e8e3d9; }
+
+  .callout {
+    background: var(--accent-pale);
+    border-left: 4px solid var(--accent);
+    padding: 16px 20px;
+    border-radius: 0 4px 4px 0;
+    margin: 20px 0;
+    max-width: 720px;
+  }
+
+  .callout p { color: var(--ink-soft); margin: 0; }
+  .callout-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  .callout-dark {
+    background: rgba(224, 90, 46, 0.08);
+    border-color: var(--sidebar-accent);
+  }
+
+  .callout-dark p { color: #c4bcb0; }
+  .callout-dark .callout-label { color: var(--sidebar-accent); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; margin: 20px 0; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    max-width: 100%;
+  }
+
+  th {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 10px 14px;
+    text-align: left;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .section-dark th {
+    background: #2a2520;
+    color: var(--sidebar-text);
+  }
+
+  td {
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--rule);
+    color: var(--ink-soft);
+    vertical-align: top;
+    line-height: 1.55;
+  }
+
+  .section-dark td { border-color: #2a2520; color: #b0a89e; }
+
+  tr:nth-child(even) td { background: rgba(0,0,0,0.02); }
+  .section-dark tr:nth-child(even) td { background: rgba(255,255,255,0.03); }
+
+  td strong { color: var(--ink); }
+  .section-dark td strong { color: var(--sidebar-text); }
+
+  /* Badge */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 2px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+  }
+
+  .badge-p1 { background: #fdecea; color: #c8401a; }
+  .badge-p2 { background: #fef7e0; color: #b8960c; }
+  .badge-p3 { background: #e8f4ee; color: #2d7a4d; }
+  .badge-mvp { background: var(--ink); color: var(--paper); }
+
+  /* Code */
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+
+  pre {
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 20px 24px;
+    border-radius: 4px;
+    overflow-x: auto;
+    margin: 16px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.65;
+    max-width: 720px;
+  }
+
+  /* Grid cards */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+    margin: 20px 0;
+  }
+
+  .card {
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 18px;
+    transition: border-color 0.15s;
+  }
+
+  .card:hover { border-color: var(--accent); }
+
+  .section-dark .card {
+    background: #2a2520;
+    border-color: #3a3530;
+  }
+
+  .section-dark .card:hover { border-color: var(--sidebar-accent); }
+
+  .card-icon {
+    font-size: 20px;
+    margin-bottom: 8px;
+  }
+
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+
+  .section-dark .card-title { color: var(--sidebar-text); }
+
+  .card-desc {
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    line-height: 1.55;
+  }
+
+  .section-dark .card-desc { color: var(--sidebar-muted); }
+
+  /* Two col */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    max-width: 720px;
+    margin: 16px 0;
+  }
+
+  /* Status pills */
+  .status-flow {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: wrap;
+    margin: 16px 0;
+  }
+
+  .status-pill {
+    padding: 6px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+  }
+
+  .status-arrow {
+    width: 0;
+    height: 0;
+    border-top: 14px solid transparent;
+    border-bottom: 14px solid transparent;
+    border-left: 12px solid;
+    flex-shrink: 0;
+  }
+
+  .s-draft { background: #e8e3d9; color: #6b6560; }
+  .s-draft-arrow { border-left-color: #e8e3d9; }
+  .s-review { background: #fef7e0; color: #8a6800; }
+  .s-review-arrow { border-left-color: #fef7e0; }
+  .s-approved { background: #e8f4ee; color: #1a5c36; }
+  .s-approved-arrow { border-left-color: #e8f4ee; }
+  .s-sched { background: #e6f0ff; color: #1a4080; }
+  .s-sched-arrow { border-left-color: #e6f0ff; }
+  .s-pub { background: #c8401a; color: #fff; }
+  .s-pub-arrow { border-left-color: #c8401a; }
+  .s-arch { background: #2a2520; color: #8a8075; }
+
+  /* Tag chips */
+  .tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0;
+  }
+
+  .tag-chip {
+    padding: 4px 10px;
+    background: var(--tag-bg);
+    color: var(--tag-text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    border-radius: 2px;
+  }
+
+  .section-dark .tag-chip {
+    background: #2a2520;
+    color: #c4bcb0;
+  }
+
+  /* Phase timeline */
+  .timeline {
+    position: relative;
+    padding-left: 28px;
+    margin: 16px 0;
+    max-width: 720px;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 8px; top: 8px; bottom: 8px;
+    width: 2px;
+    background: var(--rule);
+  }
+
+  .section-dark .timeline::before { background: #2a2520; }
+
+  .tl-item {
+    position: relative;
+    margin-bottom: 28px;
+  }
+
+  .tl-dot {
+    position: absolute;
+    left: -24px;
+    top: 4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--paper);
+  }
+
+  .section-dark .tl-dot { border-color: var(--sidebar-bg); }
+
+  .tl-phase {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+
+  .section-dark .tl-phase { color: var(--sidebar-accent); }
+
+  .tl-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+
+  .section-dark .tl-title { color: #e8e3d9; }
+
+  .tl-desc {
+    font-size: 13.5px;
+    color: var(--ink-muted);
+    line-height: 1.6;
+  }
+
+  .section-dark .tl-desc { color: var(--sidebar-muted); }
+
+  /* Endpoint pill */
+  .endpoint {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--code-bg);
+    padding: 5px 12px;
+    border-radius: 4px;
+    margin: 3px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    color: var(--code-text);
+  }
+
+  .method {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 2px;
+    letter-spacing: 0.5px;
+  }
+
+  .get { background: #1a5c36; color: #7ff5a8; }
+  .post { background: #1a3a7a; color: #7ac0ff; }
+  .put { background: #7a5a00; color: #ffd566; }
+  .delete { background: #7a1a1a; color: #ffa0a0; }
+  .patch { background: #4a1a7a; color: #d0a0ff; }
+
+  /* divider */
+  .rule {
+    border: none;
+    border-top: 1px solid var(--rule);
+    margin: 32px 0;
+    max-width: 720px;
+  }
+
+  .section-dark .rule { border-color: #2a2520; }
+
+  /* Print */
+  @media print {
+    #sidebar { display: none; }
+    #main { margin-left: 0; }
+    .section { padding: 32px 40px; }
+    .cover { padding: 40px; }
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    #sidebar { transform: translateX(-100%); }
+    #main { margin-left: 0; }
+    .section { padding: 40px 24px; }
+    .cover { padding: 40px 24px; }
+    .two-col { grid-template-columns: 1fr; gap: 16px; }
+    h1 { font-size: 26px; }
+  }
+
+  /* TOC progress indicator */
+  .toc-progress {
+    position: fixed;
+    top: 0; left: 0;
+    width: 280px;
+    height: 3px;
+    background: var(--sidebar-accent);
+    transform-origin: left;
+    transform: scaleX(0);
+    z-index: 200;
+    transition: transform 0.1s;
+  }
+</style>
+</head>
+<body>
+
+<div class="toc-progress" id="progress"></div>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">Bakung<span>.</span></div>
+    <div class="sidebar-subtitle">Product Requirements Doc</div>
+  </div>
+
+  <div class="sidebar-meta">
+    <div class="meta-item"><span>Versi</span><strong>1.0.0</strong></div>
+    <div class="meta-item"><span>Status</span><strong>Draft Final</strong></div>
+    <div class="meta-item"><span>Tanggal</span><strong>Apr 2026</strong></div>
+  </div>
+
+  <div class="nav-section-label">Dokumen</div>
+  <a href="#cover" class="nav-item"><span class="nav-num">00</span>Cover</a>
+
+  <div class="nav-section-label">Bagian I — Strategi</div>
+  <a href="#s01" class="nav-item"><span class="nav-num">01</span>Executive Summary</a>
+  <a href="#s02" class="nav-item"><span class="nav-num">02</span>Product Overview</a>
+  <a href="#s03" class="nav-item"><span class="nav-num">03</span>Goals & Objectives</a>
+  <a href="#s04" class="nav-item"><span class="nav-num">04</span>Problem Statement</a>
+  <a href="#s05" class="nav-item"><span class="nav-num">05</span>Target Users / Personas</a>
+
+  <div class="nav-section-label">Bagian II — Produk</div>
+  <a href="#s06" class="nav-item"><span class="nav-num">06</span>Scope Produk</a>
+  <a href="#s07" class="nav-item"><span class="nav-num">07</span>Fitur Portal Berita</a>
+  <a href="#s08" class="nav-item"><span class="nav-num">08</span>Fitur CMS / Admin</a>
+  <a href="#s09" class="nav-item"><span class="nav-num">09</span>User Roles & Permissions</a>
+  <a href="#s10" class="nav-item"><span class="nav-num">10</span>User Journey / Flow</a>
+  <a href="#s11" class="nav-item"><span class="nav-num">11</span>Information Architecture</a>
+
+  <div class="nav-section-label">Bagian III — Detail UI</div>
+  <a href="#s12" class="nav-item"><span class="nav-num">12</span>Halaman Public Website</a>
+  <a href="#s13" class="nav-item"><span class="nav-num">13</span>Halaman CMS</a>
+
+  <div class="nav-section-label">Bagian IV — Teknis</div>
+  <a href="#s14" class="nav-item"><span class="nav-num">14</span>Functional Requirements</a>
+  <a href="#s15" class="nav-item"><span class="nav-num">15</span>Non-Functional Requirements</a>
+  <a href="#s16" class="nav-item"><span class="nav-num">16</span>SEO Requirements</a>
+  <a href="#s17" class="nav-item"><span class="nav-num">17</span>Content / Data Model</a>
+  <a href="#s18" class="nav-item"><span class="nav-num">18</span>Database Design</a>
+  <a href="#s19" class="nav-item"><span class="nav-num">19</span>API Design Overview</a>
+  <a href="#s20" class="nav-item"><span class="nav-num">20</span>Frontend Architecture</a>
+  <a href="#s21" class="nav-item"><span class="nav-num">21</span>Backend Architecture</a>
+
+  <div class="nav-section-label">Bagian V — Operasional</div>
+  <a href="#s22" class="nav-item"><span class="nav-num">22</span>Editorial Workflow</a>
+  <a href="#s23" class="nav-item"><span class="nav-num">23</span>Security Requirements</a>
+  <a href="#s24" class="nav-item"><span class="nav-num">24</span>Analytics & Reporting</a>
+  <a href="#s25" class="nav-item"><span class="nav-num">25</span>Third-Party Integrations</a>
+
+  <div class="nav-section-label">Bagian VI — Perencanaan</div>
+  <a href="#s26" class="nav-item"><span class="nav-num">26</span>MVP Scope</a>
+  <a href="#s27" class="nav-item"><span class="nav-num">27</span>Future Enhancements</a>
+  <a href="#s28" class="nav-item"><span class="nav-num">28</span>Risks & Mitigations</a>
+  <a href="#s29" class="nav-item"><span class="nav-num">29</span>Timeline / Roadmap</a>
+  <a href="#s30" class="nav-item"><span class="nav-num">30</span>QA & Acceptance Criteria</a>
+  <a href="#s31" class="nav-item"><span class="nav-num">31</span>Deployment & Environment</a>
+  <a href="#s32" class="nav-item"><span class="nav-num">32</span>Final Recommendation</a>
+</nav>
+
+<!-- MAIN -->
+<main id="main">
+
+<!-- COVER -->
+<div id="cover" class="cover">
+  <div class="cover-eyebrow">Product Requirements Document</div>
+  <div class="cover-title">Bakung<span>.</span><br>Media</div>
+  <div class="cover-subtitle">Portal Berita Digital & CMS Internal Redaksi</div>
+
+  <div class="cover-grid">
+    <div class="cover-stat">
+      <div class="cover-stat-label">Versi Dokumen</div>
+      <div class="cover-stat-value">v1.0.0 — Draft Final</div>
+    </div>
+    <div class="cover-stat">
+      <div class="cover-stat-label">Tanggal</div>
+      <div class="cover-stat-value">April 2026</div>
+    </div>
+    <div class="cover-stat">
+      <div class="cover-stat-label">Produk</div>
+      <div class="cover-stat-value">2 Modul Utama</div>
+    </div>
+    <div class="cover-stat">
+      <div class="cover-stat-label">Halaman</div>
+      <div class="cover-stat-value">32 Seksi</div>
+    </div>
+    <div class="cover-stat">
+      <div class="cover-stat-label">Audience Dokumen</div>
+      <div class="cover-stat-value">Product, Dev, QA, Bisnis</div>
+    </div>
+  </div>
+
+  <div class="cover-tags">
+    <span class="cover-tag">Next.js</span>
+    <span class="cover-tag">TypeScript</span>
+    <span class="cover-tag">Tailwind CSS</span>
+    <span class="cover-tag">NestJS</span>
+    <span class="cover-tag">PostgreSQL</span>
+    <span class="cover-tag">TypeORM</span>
+    <span class="cover-tag">Portal Berita</span>
+    <span class="cover-tag">CMS Editorial</span>
+    <span class="cover-tag">SEO-First</span>
+  </div>
+</div>
+
+<!-- ──────────────────────────────────────────
+  BAGIAN I — STRATEGI
+────────────────────────────────────────── -->
+
+<!-- 01 EXECUTIVE SUMMARY -->
+<section id="s01" class="section section-alt">
+  <div class="section-number"><span>01</span></div>
+  <h1>Executive Summary</h1>
+  <p class="lead">Bakung Media adalah platform media digital modern yang dirancang untuk memenuhi kebutuhan konsumsi berita masyarakat Indonesia secara cepat, terpercaya, dan menyenangkan untuk dibaca.</p>
+
+  <h2>Ringkasan Produk</h2>
+  <p>Bakung Media terdiri dari dua modul inti yang saling terhubung: (1) <strong>Portal Berita Publik</strong> — sebuah website yang bisa diakses siapa saja untuk membaca artikel, berita terbaru, opini, feature, dan review; dan (2) <strong>CMS Internal Redaksi</strong> — sebuah admin panel yang memungkinkan tim editorial mengelola konten, kategori, penulis, banner, SEO metadata, dan workflow penerbitan secara efisien dari satu antarmuka terpusat.</p>
+
+  <h2>Masalah yang Ingin Diselesaikan</h2>
+  <ul>
+    <li>Tim redaksi media kecil-menengah sering bergantung pada CMS generik (seperti WordPress) yang tidak dirancang untuk kebutuhan editorial workflow yang terstruktur.</li>
+    <li>Pengalaman membaca di banyak portal berita Indonesia masih buruk: lambat, penuh iklan mengganggu, tidak mobile-friendly, dan tidak editorial-first.</li>
+    <li>Pengelolaan SEO, slug, meta, dan sitemap masih dilakukan manual dan tidak terpusat.</li>
+    <li>Tidak ada sistem approval dan revision history yang jelas untuk konten sebelum tayang.</li>
+  </ul>
+
+  <h2>Solusi yang Ditawarkan</h2>
+  <p>Bakung Media menawarkan platform terintegrasi yang dibangun dari awal dengan prinsip <em>editorial-first design</em>, <em>SEO-native</em>, <em>performant</em>, dan <em>scalable</em>. Stack teknologi modern (Next.js + NestJS + PostgreSQL) memastikan pengalaman membaca yang cepat dan sistem manajemen yang mudah digunakan.</p>
+
+  <h2>Nilai Utama Produk</h2>
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">📰</div>
+      <div class="card-title">Editorial-First</div>
+      <div class="card-desc">Desain dan UX yang menempatkan konten editorial sebagai pusat pengalaman pembaca.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">⚡</div>
+      <div class="card-title">Performa Tinggi</div>
+      <div class="card-desc">SSR/ISR via Next.js untuk load time cepat dan Core Web Vitals optimal.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔍</div>
+      <div class="card-title">SEO-Native</div>
+      <div class="card-desc">Struktur URL bersih, meta tag otomatis, sitemap dinamis, dan schema markup.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🛠</div>
+      <div class="card-title">CMS Efisien</div>
+      <div class="card-desc">Workflow editorial terstruktur: draft → review → approve → publish/schedule.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">📱</div>
+      <div class="card-title">Mobile-First</div>
+      <div class="card-desc">Responsive design yang mengutamakan pengalaman pembaca di perangkat mobile.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔒</div>
+      <div class="card-title">Aman & Terstruktur</div>
+      <div class="card-desc">Role-based access control, audit log, dan validasi ketat di setiap layer.</div>
+    </div>
+  </div>
+
+  <h2>Visi Jangka Pendek dan Jangka Panjang</h2>
+  <div class="two-col">
+    <div>
+      <h4>Jangka Pendek (0–6 Bulan)</h4>
+      <ul>
+        <li>Meluncurkan portal berita publik yang fungsional dan performant</li>
+        <li>CMS dengan workflow editorial lengkap</li>
+        <li>Onboarding tim redaksi pertama</li>
+        <li>Optimasi SEO teknis dasar</li>
+        <li>Integrasi Google Analytics</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Jangka Panjang (6–24 Bulan)</h4>
+      <ul>
+        <li>Sistem komentar & komunitas pembaca</li>
+        <li>Recommendation engine berbasis perilaku</li>
+        <li>Push notification & newsletter canggih</li>
+        <li>Fitur premium/membership</li>
+        <li>Mobile app (iOS/Android)</li>
+        <li>Multi-bahasa & personalisasi</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 02 PRODUCT OVERVIEW -->
+<section id="s02" class="section">
+  <div class="section-number"><span>02</span></div>
+  <h1>Product Overview</h1>
+  <p class="lead">Bakung Media diposisikan sebagai media digital berbasis konten berkualitas yang hadir untuk menjawab kebutuhan informasi pembaca Indonesia modern — cepat, kredibel, dan menyenangkan untuk dikonsumsi.</p>
+
+  <h2>Deskripsi Bakung Media</h2>
+  <p>Bakung Media adalah platform portal berita digital yang dibangun untuk segmen pembaca muda-dewasa Indonesia yang terbiasa mengonsumsi informasi dari perangkat mobile. Nama "Bakung" terinspirasi dari bunga bakung — melambangkan kejernihan, keterbukaan, dan keeleganan — yang sejalan dengan prinsip editorial: berita yang bersih, jernih, dan berbobot.</p>
+  <p>Produk ini mencakup dua sistem yang saling melengkapi: portal publik sebagai wajah editorial kepada dunia, dan CMS internal sebagai mesin produksi konten yang efisien untuk tim redaksi.</p>
+
+  <h2>Latar Belakang Kebutuhan</h2>
+  <p>Industri media digital Indonesia tumbuh pesat, namun banyak platform berita nasional masih menggunakan infrastruktur teknis yang usang, berat, dan tidak SEO-optimal. Di sisi operasional, banyak redaksi kecil-menengah tidak memiliki CMS yang dirancang khusus untuk workflow editorial — mereka mengelola konten via WordPress dengan plugin yang tidak terintegrasi, atau bahkan via spreadsheet dan grup chat.</p>
+  <p>Bakung Media hadir untuk mengisi gap ini: sebuah sistem end-to-end yang modern, terstruktur, dan siap skala.</p>
+
+  <h2>Jenis Platform</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Komponen</th><th>Tipe</th><th>Target Pengguna</th><th>Akses</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Portal Berita Publik</strong></td><td>Web App (SSR/ISR)</td><td>Pembaca umum</td><td>Publik, tanpa login</td></tr>
+        <tr><td><strong>CMS / Admin Panel</strong></td><td>Web App (SPA-like)</td><td>Tim redaksi internal</td><td>Login wajib, role-based</td></tr>
+        <tr><td><strong>Backend API</strong></td><td>REST API</td><td>Frontend & CMS</td><td>JWT Auth</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Positioning Produk</h2>
+  <p>Bakung Media bukan sekedar blog atau website berita biasa. Ia dirancang dengan <em>editorial brand identity</em> yang kuat — mengambil inspirasi dari pengalaman membaca media internasional seperti Pitchfork dalam hal navigasi yang jelas, homepage editorial dengan hero story yang dominan, section berita terbaru yang hidup, dan area konten khusus (feature, opini, review, list) — namun diadaptasi sepenuhnya untuk kebutuhan portal berita umum berbahasa Indonesia.</p>
+</section>
+
+<!-- 03 GOALS & OBJECTIVES -->
+<section id="s03" class="section section-alt">
+  <div class="section-number"><span>03</span></div>
+  <h1>Goals and Objectives</h1>
+  <p class="lead">Tujuan produk didefinisikan dalam tiga lapisan: business goals, product goals, dan user goals — yang semuanya diukur dengan KPI konkret.</p>
+
+  <h2>Business Goals</h2>
+  <ul>
+    <li>Membangun brand media digital yang dikenal karena kualitas editorial dan pengalaman baca yang menyenangkan</li>
+    <li>Meningkatkan traffic organik melalui SEO yang kuat sehingga biaya akuisisi pembaca tetap rendah</li>
+    <li>Membuka peluang monetisasi melalui iklan banner, sponsored content, dan di fase berikutnya: subscription premium</li>
+    <li>Mempercepat proses produksi konten melalui CMS yang efisien, sehingga tim redaksi bisa fokus pada kualitas tulisan</li>
+  </ul>
+
+  <h2>Product Goals</h2>
+  <ul>
+    <li>Memberikan pengalaman membaca yang cepat (LCP &lt; 2.5 detik), bersih, dan comfortable di semua ukuran layar</li>
+    <li>Menyediakan CMS dengan workflow editorial yang terstruktur dan intuitif</li>
+    <li>Memastikan setiap artikel memiliki struktur SEO yang optimal secara otomatis</li>
+    <li>Mendukung publikasi konten minimal 10–20 artikel per hari tanpa degradasi performa</li>
+  </ul>
+
+  <h2>User Goals</h2>
+  <ul>
+    <li><strong>Pembaca:</strong> Menemukan berita yang relevan dengan cepat, membacanya dengan nyaman, dan menemukan konten lanjutan yang menarik</li>
+    <li><strong>Penulis/Jurnalis:</strong> Menulis dan menyimpan draft artikel dengan mudah, mendapatkan feedback dari editor secara terstruktur</li>
+    <li><strong>Editor:</strong> Mereview, mengedit, dan menyetujui artikel sebelum tayang secara efisien</li>
+    <li><strong>Admin:</strong> Mengelola seluruh aspek platform — konten, pengguna, SEO, dan media — dari satu panel terpadu</li>
+  </ul>
+
+  <h2>KPI Utama & Success Metrics</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Kategori</th><th>Metrik</th><th>Target (6 Bulan)</th></tr></thead>
+      <tbody>
+        <tr><td>Traffic</td><td>Monthly Page Views</td><td>100.000+</td></tr>
+        <tr><td>Engagement</td><td>Average Read Depth</td><td>&gt; 60%</td></tr>
+        <tr><td>Engagement</td><td>Bounce Rate</td><td>&lt; 55%</td></tr>
+        <tr><td>Retention</td><td>Returning Visitors</td><td>&gt; 30%</td></tr>
+        <tr><td>SEO</td><td>Artikel terindex Google</td><td>&gt; 90%</td></tr>
+        <tr><td>SEO</td><td>Organic traffic share</td><td>&gt; 50%</td></tr>
+        <tr><td>Performance</td><td>Largest Contentful Paint</td><td>&lt; 2.5 detik</td></tr>
+        <tr><td>CMS</td><td>Waktu publish artikel (draft ke live)</td><td>&lt; 5 menit</td></tr>
+        <tr><td>Newsletter</td><td>Subscriber growth/bulan</td><td>+500/bulan</td></tr>
+        <tr><td>Editorial</td><td>Artikel published/hari</td><td>10–20 artikel</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 04 PROBLEM STATEMENT -->
+<section id="s04" class="section">
+  <div class="section-number"><span>04</span></div>
+  <h1>Problem Statement</h1>
+  <p class="lead">Sebelum Bakung Media ada, pembaca dan tim editorial menghadapi berbagai hambatan yang secara langsung memengaruhi kualitas konsumsi dan produksi berita.</p>
+
+  <h2>Masalah dari Sisi Pembaca</h2>
+  <ul>
+    <li><strong>Pengalaman baca yang buruk:</strong> Banyak portal berita Indonesia penuh dengan pop-up iklan, autoplay video, dan elemen yang mengganggu fokus baca.</li>
+    <li><strong>Performa lambat:</strong> Halaman artikel sering memuat &gt; 5 detik di koneksi mobile average Indonesia, mengakibatkan pembaca pergi sebelum konten muncul.</li>
+    <li><strong>Navigasi konten tidak intuitif:</strong> Sulit menemukan artikel lanjutan yang relevan, kategori tidak jelas, tidak ada related articles yang bermakna.</li>
+    <li><strong>Tidak mobile-friendly:</strong> Layout yang tidak responsif, teks terlalu kecil, tombol terlalu rapat untuk touchscreen.</li>
+  </ul>
+
+  <h2>Masalah dari Sisi Tim Editorial</h2>
+  <ul>
+    <li><strong>Workflow tidak terstruktur:</strong> Tidak ada sistem status artikel (draft/review/approve/publish), koordinasi lewat WhatsApp atau email yang berantakan.</li>
+    <li><strong>Tidak ada revision history:</strong> Editor tidak bisa melacak perubahan apa yang dibuat oleh siapa, kapan.</li>
+    <li><strong>Manajemen SEO manual:</strong> Penulis harus mengisi meta tag, slug, dan OG image secara manual tanpa panduan atau validasi.</li>
+    <li><strong>Media library terpencar:</strong> Gambar-gambar artikel disimpan di berbagai tempat (Google Drive, email, lokal), tidak ada media library terpusat.</li>
+  </ul>
+
+  <h2>Risiko Jika Sistem Tidak Terstruktur</h2>
+  <div class="callout">
+    <div class="callout-label">⚠ Risiko Kritis</div>
+    <p>Konten duplikat atau dengan slug yang sama bisa tayang bersamaan. Artikel tanpa review bisa langsung publish jika tidak ada access control. SEO yang buruk menyebabkan artikel tidak terindex dan traffic organik stagnan. Human error dalam proses publish bisa berdampak pada reputasi editorial.</p>
+  </div>
+</section>
+
+<!-- 05 TARGET USERS / PERSONAS -->
+<section id="s05" class="section section-alt">
+  <div class="section-number"><span>05</span></div>
+  <h1>Target Users / Personas</h1>
+  <p class="lead">Bakung Media melayani dua kelompok pengguna utama: pembaca eksternal dan tim internal redaksi. Masing-masing memiliki kebutuhan dan perilaku yang berbeda.</p>
+
+  <h2>Persona Eksternal</h2>
+
+  <h3>Persona 1 — Rafi, Pembaca Umum (28 tahun, Karyawan Swasta)</h3>
+  <ul>
+    <li><strong>Profil:</strong> Membaca berita di sela-sela waktu kerja, commute, atau istirahat makan siang via smartphone.</li>
+    <li><strong>Kebutuhan:</strong> Berita cepat, relevan, dan bisa dipahami dalam 2–3 menit.</li>
+    <li><strong>Pain points:</strong> Frustrasi dengan iklan yang memblokir konten, website lambat, artikel clickbait yang tidak sesuai judul.</li>
+    <li><strong>Perilaku:</strong> Akses via Google Search atau link dari Twitter/X dan WhatsApp group. Jarang langsung ke homepage.</li>
+    <li><strong>Goals:</strong> Informasi terpercaya tanpa gangguan, menemukan artikel terkait secara natural.</li>
+  </ul>
+
+  <h3>Persona 2 — Sari, Pembaca Mobile-First (22 tahun, Mahasiswi)</h3>
+  <ul>
+    <li><strong>Profil:</strong> 100% akses via smartphone, sering scroll konten saat malam atau pagi hari.</li>
+    <li><strong>Kebutuhan:</strong> Visual yang menarik, headline yang jelas, artikel tidak terlalu panjang, mudah di-share ke Instagram Stories.</li>
+    <li><strong>Pain points:</strong> Font terlalu kecil, layout berantakan di mobile, share button sulit ditemukan.</li>
+    <li><strong>Goals:</strong> Konten yang bisa dikonsumsi cepat, mudah di-share ke circle sosialnya.</li>
+  </ul>
+
+  <h2>Persona Internal</h2>
+
+  <h3>Persona 3 — Budi, Editor in Chief (35 tahun)</h3>
+  <ul>
+    <li><strong>Profil:</strong> Bertanggung jawab atas kualitas semua konten yang tayang. Butuh visibilitas penuh atas semua artikel dalam berbagai status.</li>
+    <li><strong>Kebutuhan:</strong> Dashboard yang menampilkan artikel pending review, kemampuan approve/reject dengan catatan, dan kontrol penuh atas jadwal publikasi.</li>
+    <li><strong>Pain points:</strong> Tidak tahu artikel mana yang menunggu review, tidak bisa lihat histori revisi, tidak bisa jadwalkan artikel di muka.</li>
+    <li><strong>Goals:</strong> Proses review yang cepat, approval yang terdokumentasi, artikel tayang on time.</li>
+  </ul>
+
+  <h3>Persona 4 — Dini, Jurnalis/Penulis (26 tahun)</h3>
+  <ul>
+    <li><strong>Profil:</strong> Menulis 3–5 artikel per hari. Butuh rich text editor yang nyaman, bisa upload gambar langsung ke artikel.</li>
+    <li><strong>Kebutuhan:</strong> Draft bisa disimpan kapan saja, bisa preview artikel sebelum submit ke editor, notifikasi jika artikel di-approve atau butuh revisi.</li>
+    <li><strong>Pain points:</strong> Editor sering hilang progress karena refresh, proses upload gambar lambat, tidak ada preview yang akurat.</li>
+    <li><strong>Goals:</strong> Menulis dengan nyaman, draft aman tersimpan, tahu status artikelnya.</li>
+  </ul>
+
+  <h3>Persona 5 — Yoga, SEO & Content Manager (30 tahun)</h3>
+  <ul>
+    <li><strong>Profil:</strong> Bertanggung jawab atas pertumbuhan traffic organik. Memantau performa keyword dan mengoptimasi metadata artikel.</li>
+    <li><strong>Kebutuhan:</strong> Bisa mengedit meta title, meta description, slug, dan canonical URL untuk setiap artikel. Sitemap selalu up-to-date otomatis.</li>
+    <li><strong>Pain points:</strong> Harus mengedit SEO field satu per satu di sistem yang tidak terintegrasi, sitemap tidak otomatis diperbarui.</li>
+    <li><strong>Goals:</strong> Semua artikel punya SEO metadata yang optimal, dapat bulk-edit jika diperlukan.</li>
+  </ul>
+
+  <h3>Persona 6 — Admin Sistem</h3>
+  <ul>
+    <li><strong>Profil:</strong> Mengelola akun pengguna, hak akses, konfigurasi sistem, dan memantau aktivitas semua user di CMS.</li>
+    <li><strong>Kebutuhan:</strong> Bisa buat/edit/nonaktifkan akun user, lihat audit log aktivitas, konfigurasi pengaturan global platform.</li>
+    <li><strong>Goals:</strong> Sistem aman, tidak ada user yang memiliki akses melebihi kewenangannya.</li>
+  </ul>
+</section>
+
+<!-- ──────────────────────────────────────────
+  BAGIAN II — PRODUK
+────────────────────────────────────────── -->
+
+<!-- 06 SCOPE -->
+<section id="s06" class="section">
+  <div class="section-number"><span>06</span></div>
+  <h1>Scope Produk</h1>
+  <p class="lead">Bakung Media terdiri dari dua cakupan produk yang dikembangkan secara paralel namun memiliki fungsi, pengguna, dan antarmuka yang berbeda.</p>
+
+  <div class="two-col">
+    <div>
+      <h3>A. Portal Berita Publik</h3>
+      <ul>
+        <li>Homepage dengan hero section editorial</li>
+        <li>Halaman kategori dan subkategori</li>
+        <li>Halaman detail artikel</li>
+        <li>Halaman hasil pencarian</li>
+        <li>Halaman author dan tag</li>
+        <li>Halaman statis (Tentang, Kontak, dll.)</li>
+        <li>Newsletter subscription</li>
+        <li>Placement banner/iklan</li>
+        <li>Share ke media sosial</li>
+        <li>SEO-optimized structure</li>
+        <li>Responsive design (mobile-first)</li>
+      </ul>
+    </div>
+    <div>
+      <h3>B. CMS / Admin Panel</h3>
+      <ul>
+        <li>Sistem autentikasi & role management</li>
+        <li>Dashboard ringkasan redaksi</li>
+        <li>Manajemen artikel (CRUD, draft, review, publish, schedule)</li>
+        <li>Rich text editor</li>
+        <li>Manajemen kategori & tag</li>
+        <li>Manajemen penulis/author</li>
+        <li>Manajemen halaman statis</li>
+        <li>Media library</li>
+        <li>Manajemen banner</li>
+        <li>Moderasi komentar</li>
+        <li>Manajemen newsletter subscribers</li>
+        <li>SEO metadata editor</li>
+        <li>Audit log aktivitas</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 07 FITUR PORTAL -->
+<section id="s07" class="section section-alt">
+  <div class="section-number"><span>07</span></div>
+  <h1>Fitur Utama Portal Berita</h1>
+
+  <h2>Homepage</h2>
+  <p><strong>Tujuan:</strong> Menjadi wajah editorial Bakung Media — tempat pembaca pertama kali mendarat dan langsung mendapatkan gambaran tentang konten terbaik hari ini.</p>
+  <p><strong>Komponen utama:</strong> Hero/headline utama (1 artikel featured besar), latest news ticker/strip, section "Terbaru" (grid artikel 6–8 item), section per kategori unggulan (3–4 artikel per section), sidebar trending articles, newsletter CTA, footer links.</p>
+  <p><strong>Prioritas:</strong> <span class="badge badge-p1">P1 — Core MVP</span></p>
+
+  <h2>Halaman Kategori</h2>
+  <p><strong>Tujuan:</strong> Menampilkan semua artikel dalam satu kategori secara terpaginasi, memungkinkan pembaca menelusuri topik yang diminati.</p>
+  <p><strong>Komponen:</strong> Header kategori dengan nama dan deskripsi singkat, grid artikel dengan featured image, judul, excerpt, penulis, dan waktu publikasi. Filter subkategori/tag opsional. Pagination atau infinite scroll.</p>
+  <p><strong>Prioritas:</strong> <span class="badge badge-p1">P1 — Core MVP</span></p>
+
+  <h2>Halaman Detail Artikel</h2>
+  <p><strong>Tujuan:</strong> Inti pengalaman membaca — artikel harus ditampilkan dengan tipografi yang nyaman, gambar yang tajam, dan minimal distraksi.</p>
+  <p><strong>Komponen:</strong> Headline, featured image (full-width), byline (penulis + tanggal + kategori), body artikel dengan rich text formatting, share buttons (float atau inline), progress bar baca, related articles (3 artikel), breadcrumb navigasi, author bio card di bawah artikel.</p>
+  <p><strong>Prioritas:</strong> <span class="badge badge-p1">P1 — Core MVP</span></p>
+
+  <h2>Pencarian</h2>
+  <p><strong>Tujuan:</strong> Memungkinkan pembaca menemukan artikel spesifik berdasarkan keyword.</p>
+  <p><strong>Komponen:</strong> Search bar di header (global), halaman hasil pencarian dengan grid artikel yang relevan, filter kategori pada hasil, state "tidak ada hasil" dengan saran artikel populer.</p>
+  <p><strong>Teknis:</strong> Full-text search via PostgreSQL <code>tsvector</code> atau integrasi Meilisearch untuk performa lebih baik.</p>
+  <p><strong>Prioritas:</strong> <span class="badge badge-p1">P1 — Core MVP</span></p>
+
+  <h2>Halaman Author</h2>
+  <p><strong>Tujuan:</strong> Menampilkan profil penulis beserta semua artikel yang ia tulis, membangun kepercayaan editorial.</p>
+  <p><strong>Komponen:</strong> Foto profil, nama, bio singkat, sosial media links, daftar artikel yang ditulis (terpaginasi).</p>
+  <p><strong>Prioritas:</strong> <span class="badge badge-p2">P2</span></p>
+
+  <h2>Newsletter Subscription</h2>
+  <p><strong>Tujuan:</strong> Mengumpulkan email pembaca loyal untuk dikirimkan digest artikel secara berkala.</p>
+  <p><strong>Komponen:</strong> Form email + tombol subscribe (muncul di homepage, sidebar artikel, dan footer). Pesan sukses setelah submit. Proses validasi email.</p>
+  <p><strong>Prioritas:</strong> <span class="badge badge-p1">P1 — Core MVP</span></p>
+
+  <h2>Fitur Opsional</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Fitur</th><th>Status</th><th>Catatan</th></tr></thead>
+      <tbody>
+        <tr><td>Komentar Pembaca</td><td><span class="badge badge-p3">Fase 2</span></td><td>Butuh moderasi — pertimbangkan Disqus atau custom</td></tr>
+        <tr><td>Bookmark/Simpan Artikel</td><td><span class="badge badge-p3">Fase 2</span></td><td>Butuh akun pembaca — pertimbangkan localStorage dulu</td></tr>
+        <tr><td>Dark Mode</td><td><span class="badge badge-p2">P2</span></td><td>Bisa via Tailwind <code>dark:</code> class + localStorage preference</td></tr>
+        <tr><td>Trending (Real-time)</td><td><span class="badge badge-p2">P2</span></td><td>Bisa berbasis view count dari database</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 08 FITUR CMS -->
+<section id="s08" class="section">
+  <div class="section-number"><span>08</span></div>
+  <h1>Fitur Utama CMS / Admin Panel</h1>
+
+  <h2>Login & Autentikasi Admin</h2>
+  <p>Halaman login terpisah dari portal publik. Menggunakan kombinasi email + password dengan validasi ketat. JWT-based session dengan refresh token. Tidak ada registrasi terbuka — akun dibuat oleh Super Admin.</p>
+  <p><strong>Prioritas:</strong> <span class="badge badge-p1">P1</span></p>
+
+  <h2>Dashboard Ringkasan</h2>
+  <p>Overview cepat kondisi redaksi: jumlah artikel (total, published, draft, pending review), artikel tayang hari ini, artikel terjadwal, konten terpopuler, aktivitas terbaru, subscriber newsletter terbaru, dan alert untuk komentar yang butuh moderasi.</p>
+  <p><strong>Prioritas:</strong> <span class="badge badge-p1">P1</span></p>
+
+  <h2>Manajemen Artikel</h2>
+  <p>Modul paling penting di CMS. Mencakup:</p>
+  <ul>
+    <li><strong>List Artikel:</strong> Tabel dengan kolom judul, kategori, penulis, status, tanggal, dan aksi (edit/hapus/preview). Filter berdasarkan status, kategori, penulis, dan rentang tanggal. Pencarian judul.</li>
+    <li><strong>Create/Edit Artikel:</strong> Form lengkap dengan rich text editor (TipTap atau Quill), field judul, slug (auto-generate + editable), excerpt, kategori, tag, penulis, featured image, status, publish date, dan SEO metadata tab.</li>
+    <li><strong>Preview:</strong> Bisa melihat tampilan artikel sebelum dipublish, mirip tampilan publik.</li>
+    <li><strong>Schedule Publish:</strong> Pilih tanggal dan waktu publikasi di masa depan.</li>
+    <li><strong>Revision History:</strong> Riwayat perubahan artikel dengan diffing sederhana.</li>
+  </ul>
+  <p><strong>Prioritas:</strong> <span class="badge badge-p1">P1</span></p>
+
+  <h2>Manajemen Kategori & Tag</h2>
+  <p>CRUD kategori dengan slug, nama, deskripsi, dan urutan tampil. Hierarki subkategori opsional (parent-child). CRUD tag dengan slug dan nama. Artikel bisa memiliki banyak tag.</p>
+  <p><strong>Prioritas:</strong> <span class="badge badge-p1">P1</span></p>
+
+  <h2>Media Library</h2>
+  <p>Upload gambar (JPG, PNG, WebP), otomatis resize dan optimasi. Browser media untuk pilih gambar yang sudah diupload. Metadata gambar (alt text, caption). Soft-delete dan restore. Upload via drag-and-drop atau file picker.</p>
+  <p><strong>Prioritas:</strong> <span class="badge badge-p1">P1</span></p>
+
+  <h2>Manajemen SEO Metadata</h2>
+  <p>Per artikel: meta title, meta description, canonical URL, og:title, og:description, og:image, Twitter card. Preview SERP sederhana. Validasi panjang karakter.</p>
+  <p><strong>Prioritas:</strong> <span class="badge badge-p1">P1</span></p>
+
+  <h2>Manajemen Banner & Iklan</h2>
+  <p>Tambah/edit banner dengan nama, gambar, URL tujuan, posisi (header, sidebar, in-article, footer), tanggal aktif/nonaktif, dan status. Bisa diaktifkan/nonaktifkan tanpa hapus.</p>
+  <p><strong>Prioritas:</strong> <span class="badge badge-p2">P2</span></p>
+
+  <h2>Manajemen Newsletter Subscriber</h2>
+  <p>Lihat daftar subscriber dengan email, tanggal subscribe, status aktif. Export ke CSV. Bisa unsubscribe manual oleh admin.</p>
+  <p><strong>Prioritas:</strong> <span class="badge badge-p2">P2</span></p>
+
+  <h2>Audit Log</h2>
+  <p>Mencatat semua aksi penting: siapa melakukan apa, kapan, pada entitas apa. Filter berdasarkan user, aksi, dan rentang tanggal. Tidak bisa dihapus oleh siapapun kecuali Super Admin.</p>
+  <p><strong>Prioritas:</strong> <span class="badge badge-p2">P2</span></p>
+</section>
+
+<!-- 09 ROLES & PERMISSIONS -->
+<section id="s09" class="section section-alt">
+  <div class="section-number"><span>09</span></div>
+  <h1>User Roles and Permissions</h1>
+  <p class="lead">Sistem hak akses berbasis peran (Role-Based Access Control) memastikan setiap anggota tim hanya bisa mengakses fitur yang relevan dengan tanggung jawabnya.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Aksi / Fitur</th>
+          <th>Super Admin</th>
+          <th>Admin</th>
+          <th>Editor</th>
+          <th>Author</th>
+          <th>SEO Manager</th>
+          <th>Moderator</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Buat Artikel</strong></td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>—</td><td>—</td></tr>
+        <tr><td><strong>Edit Artikel Sendiri</strong></td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>—</td><td>—</td></tr>
+        <tr><td><strong>Edit Artikel User Lain</strong></td><td>✅</td><td>✅</td><td>✅</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td><strong>Approve / Publish Artikel</strong></td><td>✅</td><td>✅</td><td>✅</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td><strong>Delete Artikel (Soft)</strong></td><td>✅</td><td>✅</td><td>✅</td><td>Milik sendiri</td><td>—</td><td>—</td></tr>
+        <tr><td><strong>Delete Artikel (Hard)</strong></td><td>✅</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td><strong>Kelola Kategori</strong></td><td>✅</td><td>✅</td><td>✅</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td><strong>Kelola Tag</strong></td><td>✅</td><td>✅</td><td>✅</td><td>Tambah</td><td>—</td><td>—</td></tr>
+        <tr><td><strong>Edit SEO Metadata</strong></td><td>✅</td><td>✅</td><td>✅</td><td>—</td><td>✅</td><td>—</td></tr>
+        <tr><td><strong>Kelola Media Library</strong></td><td>✅</td><td>✅</td><td>✅</td><td>Upload</td><td>—</td><td>—</td></tr>
+        <tr><td><strong>Kelola User</strong></td><td>✅</td><td>✅</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td><strong>Kelola Banner</strong></td><td>✅</td><td>✅</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td><strong>Moderasi Komentar</strong></td><td>✅</td><td>✅</td><td>✅</td><td>—</td><td>—</td><td>✅</td></tr>
+        <tr><td><strong>Lihat Audit Log</strong></td><td>✅</td><td>✅</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td><strong>Kelola Pengaturan Global</strong></td><td>✅</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 10 USER JOURNEY -->
+<section id="s10" class="section">
+  <div class="section-number"><span>10</span></div>
+  <h1>User Journey / User Flow</h1>
+
+  <h2>A. Flow Pembaca</h2>
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Langkah 1</div>
+      <div class="tl-title">Masuk ke Homepage</div>
+      <div class="tl-desc">Pembaca membuka bakungmedia.id langsung atau tiba via Google Search / social media link. Homepage menampilkan hero article, latest news, dan section kategori.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Langkah 2</div>
+      <div class="tl-title">Pilih Kategori atau Klik Artikel</div>
+      <div class="tl-desc">Pembaca memilih kategori dari navigasi utama, atau langsung mengklik artikel dari homepage/hasil search. Jika via kategori → masuk halaman category listing.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Langkah 3</div>
+      <div class="tl-title">Baca Artikel</div>
+      <div class="tl-desc">Halaman artikel terbuka dengan layout bersih. Progress bar baca aktif. Setelah selesai baca, section "Related Articles" muncul di bawah.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Langkah 4</div>
+      <div class="tl-title">Aksi Lanjutan</div>
+      <div class="tl-desc">Share ke media sosial → klik tombol share. Baca artikel lain → klik related article. Subscribe newsletter → isi form di bawah artikel atau di sidebar. Cari topik lain → gunakan search bar.</div>
+    </div>
+  </div>
+
+  <h2>B. Flow Tim Internal (Penulis → Publish)</h2>
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Langkah 1</div>
+      <div class="tl-title">Login CMS</div>
+      <div class="tl-desc">Akses admin.bakungmedia.id, masukkan email dan password. Sistem verifikasi JWT. Diarahkan ke Dashboard sesuai role.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Langkah 2</div>
+      <div class="tl-title">Buat Artikel Baru</div>
+      <div class="tl-desc">Klik "Tulis Artikel Baru". Isi judul → slug otomatis ter-generate. Isi konten di rich text editor. Upload featured image dari media library. Pilih kategori dan tag. Isi SEO metadata.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Langkah 3</div>
+      <div class="tl-title">Simpan Draft & Submit ke Editor</div>
+      <div class="tl-desc">Penulis menyimpan draft (auto-save setiap 30 detik). Setelah selesai, submit untuk review → status berubah menjadi "Menunggu Review". Editor mendapat notifikasi.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Langkah 4</div>
+      <div class="tl-title">Review oleh Editor</div>
+      <div class="tl-desc">Editor membuka artikel, membaca, mengedit jika perlu. Jika perlu revisi → status "Perlu Revisi" + catatan. Jika disetujui → status "Disetujui".</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Langkah 5</div>
+      <div class="tl-title">Publish atau Schedule</div>
+      <div class="tl-desc">Editor/Admin mempublish langsung atau menjadwalkan untuk waktu tertentu. Sistem background job menjalankan publikasi terjadwal secara otomatis.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 INFORMATION ARCHITECTURE -->
+<section id="s11" class="section section-alt">
+  <div class="section-number"><span>11</span></div>
+  <h1>Information Architecture</h1>
+
+  <h2>A. Sitemap — Portal Publik</h2>
+  <pre>bakungmedia.id/
+├── Homepage (/)
+├── Kategori
+│   ├── /[kategori]               → Daftar artikel per kategori
+│   └── /[kategori]/[subkategori] → Daftar artikel per subkategori
+├── Artikel
+│   └── /[kategori]/[slug]        → Halaman detail artikel
+├── Penulis
+│   └── /penulis/[username]       → Halaman profil author
+├── Tag
+│   └── /tag/[slug]               → Daftar artikel per tag
+├── Pencarian
+│   └── /cari?q=[keyword]         → Hasil pencarian
+├── Halaman Statis
+│   ├── /tentang-kami
+│   ├── /kontak
+│   ├── /kebijakan-privasi
+│   ├── /disclaimer
+│   └── /pedoman-media-siber
+├── /sitemap.xml                  → Sitemap dinamis
+└── /robots.txt</pre>
+
+  <h2>B. Sitemap — CMS Admin Panel</h2>
+  <pre>admin.bakungmedia.id/
+├── /login
+├── /dashboard
+├── Artikel
+│   ├── /artikel                  → List semua artikel
+│   ├── /artikel/baru             → Create artikel
+│   └── /artikel/[id]/edit        → Edit artikel
+├── Konten
+│   ├── /kategori                 → Kelola kategori
+│   ├── /tag                      → Kelola tag
+│   └── /halaman                  → Kelola halaman statis
+├── Media
+│   └── /media                    → Media library
+├── Pengguna
+│   ├── /pengguna                 → List user
+│   └── /pengguna/[id]            → Edit profil user
+├── Monetisasi
+│   ├── /banner                   → Kelola banner
+│   └── /newsletter               → Subscriber list
+├── Moderasi
+│   └── /komentar                 → Moderasi komentar
+├── Laporan
+│   └── /analitik                 → Ringkasan analitik
+├── Sistem
+│   ├── /pengaturan               → Konfigurasi global
+│   └── /audit-log                → Log aktivitas</pre>
+</section>
+
+<!-- ──────────────────────────────────────────
+  BAGIAN III — DETAIL UI
+────────────────────────────────────────── -->
+
+<!-- 12 HALAMAN PUBLIC -->
+<section id="s12" class="section">
+  <div class="section-number"><span>12</span></div>
+  <h1>Detail Halaman Public Website</h1>
+
+  <h2>Homepage</h2>
+  <p><strong>Tujuan:</strong> Menjadi pusat editorial — menampilkan konten terbaik hari ini, mengarahkan pembaca ke kategori yang relevan, dan mendorong keterlibatan (newsletter, click-through artikel).</p>
+  <p><strong>Komponen UI & Konten:</strong></p>
+  <ul>
+    <li><strong>Header:</strong> Logo Bakung Media, navigasi kategori (max 6), search icon, tema toggle</li>
+    <li><strong>Hero Section:</strong> 1 artikel featured utama (full-width atau setengah lebar), judul besar, excerpt singkat, label kategori berwarna, nama penulis + waktu terbit</li>
+    <li><strong>Breaking/Latest Strip:</strong> Scrollable strip berita terbaru (5–8 judul) dengan label "TERBARU" atau timestamp</li>
+    <li><strong>Section Artikel Terbaru:</strong> Grid 3 kolom (desktop), 1 kolom (mobile), 6–8 artikel, dengan thumbnail, judul, kategori badge</li>
+    <li><strong>Section per Kategori Unggulan:</strong> 2–3 section dengan nama kategori sebagai heading, masing-masing 4 artikel dalam layout horizontal card</li>
+    <li><strong>Sidebar (Desktop):</strong> Trending articles, newsletter subscription widget, banner iklan</li>
+    <li><strong>Newsletter Section:</strong> Banner full-width atau card dengan judul ajakan, field email, tombol subscribe</li>
+    <li><strong>Footer:</strong> Logo, deskripsi singkat, navigasi kategori, link halaman statis, sosial media, copyright</li>
+  </ul>
+  <p><strong>CTA Utama:</strong> Klik artikel, subscribe newsletter, pilih kategori</p>
+  <p><strong>State Penting:</strong> Loading skeleton saat fetch, empty state jika artikel belum ada</p>
+
+  <h2>Halaman Detail Artikel</h2>
+  <p><strong>Tujuan:</strong> Memberikan pengalaman baca yang imersif, nyaman, dan mendorong interaksi pasca baca.</p>
+  <ul>
+    <li><strong>Breadcrumb:</strong> Home → Kategori → Judul Artikel</li>
+    <li><strong>Headline:</strong> Tipografi besar, bold, readable</li>
+    <li><strong>Byline:</strong> Foto penulis kecil, nama penulis (link ke author page), kategori, tanggal terbit, estimasi waktu baca</li>
+    <li><strong>Featured Image:</strong> Full-width atau large, dengan caption dan alt text</li>
+    <li><strong>Body Konten:</strong> Teks artikel dengan heading structure (H2/H3), gambar inline, quote block, list, kode jika diperlukan</li>
+    <li><strong>Progress Bar:</strong> Indikator scrolling di atas halaman</li>
+    <li><strong>Share Buttons:</strong> Sticky atau inline — Twitter/X, Facebook, WhatsApp, copy link</li>
+    <li><strong>Tag Artikel:</strong> Chip tag yang bisa diklik</li>
+    <li><strong>Author Card:</strong> Foto, nama, bio singkat, tombol lihat semua artikel</li>
+    <li><strong>Related Articles:</strong> 3 artikel dengan thumbnail dan judul</li>
+    <li><strong>Newsletter Widget:</strong> CTA subscribe di bawah artikel</li>
+  </ul>
+
+  <h2>Halaman Hasil Pencarian</h2>
+  <ul>
+    <li>Header dengan keyword yang dicari dan jumlah hasil</li>
+    <li>Filter kategori (chip)</li>
+    <li>Grid hasil artikel</li>
+    <li>Pagination</li>
+    <li>State "tidak ada hasil" dengan saran artikel populer</li>
+  </ul>
+
+  <h2>Halaman Author</h2>
+  <ul>
+    <li>Cover/banner area, foto profil, nama, bio, sosial media</li>
+    <li>Jumlah artikel yang ditulis</li>
+    <li>Grid semua artikel author dengan pagination</li>
+  </ul>
+
+  <h2>Halaman Statis</h2>
+  <p>Konten diedit via CMS (halaman statis module). Layout sederhana dengan header, breadcrumb, dan rich text content. Halaman: Tentang Kami, Kontak, Kebijakan Privasi, Disclaimer, Pedoman Media Siber.</p>
+
+  <h2>Halaman 404</h2>
+  <p>Pesan tidak ditemukan yang bersahabat, logo Bakung Media, link kembali ke homepage, dan tampilan beberapa artikel terbaru sebagai alternatif.</p>
+</section>
+
+<!-- 13 HALAMAN CMS -->
+<section id="s13" class="section section-alt">
+  <div class="section-number"><span>13</span></div>
+  <h1>Detail Halaman CMS</h1>
+
+  <h2>Login</h2>
+  <p><strong>Fields:</strong> Email, Password, "Ingat Saya" checkbox. <strong>Validasi:</strong> Email format, password min 8 karakter. <strong>State:</strong> Loading saat proses auth, error message jika gagal, redirect ke dashboard jika sukses. <strong>Keamanan:</strong> Rate limit 5 percobaan gagal → lockout 15 menit.</p>
+
+  <h2>Dashboard</h2>
+  <p><strong>Widget yang ditampilkan:</strong></p>
+  <ul>
+    <li>Statistik cepat: total artikel published, draft, pending review, artikel hari ini</li>
+    <li>Grafik sederhana publikasi per minggu</li>
+    <li>Artikel terbaru yang ditambahkan (5 item)</li>
+    <li>Aktivitas terbaru dari audit log (5 entri)</li>
+    <li>Subscriber newsletter terbaru</li>
+    <li>Komentar menunggu moderasi (badge alert)</li>
+  </ul>
+
+  <h2>Artikel List</h2>
+  <p><strong>Tabel kolom:</strong> Thumbnail, Judul, Kategori, Penulis, Status (badge berwarna), Jadwal/Tanggal Publish, Aksi (Edit, Preview, Hapus).</p>
+  <p><strong>Filter:</strong> Status (semua/draft/review/scheduled/published/archived), Kategori, Penulis, Rentang tanggal.</p>
+  <p><strong>Bulk action:</strong> Pilih banyak artikel → publish/unpublish/hapus sekaligus.</p>
+
+  <h2>Create / Edit Artikel</h2>
+  <p><strong>Layout:</strong> Dua panel — panel kiri (konten utama) dan panel kanan (metadata/pengaturan).</p>
+  <p><strong>Panel Kiri:</strong></p>
+  <ul>
+    <li>Input judul besar (H1-like, prominente)</li>
+    <li>Slug field (auto-generate, editable, validasi unique)</li>
+    <li>Rich text editor (toolbar: bold, italic, heading, list, link, image embed, quote, code)</li>
+    <li>Excerpt field (textarea, max 300 karakter)</li>
+  </ul>
+  <p><strong>Panel Kanan:</strong></p>
+  <ul>
+    <li>Status & Publish: dropdown status, date-time picker untuk schedule, tombol Simpan Draft / Submit Review / Publish</li>
+    <li>Featured Image: upload atau pilih dari media library</li>
+    <li>Kategori: single select</li>
+    <li>Tag: multi-select dengan autocomplete</li>
+    <li>Penulis: select user dengan role Author</li>
+    <li>Tab SEO: meta title, meta description, OG image, preview SERP</li>
+  </ul>
+  <p><strong>Auto-save:</strong> Setiap 30 detik ke localStorage + server (jika ada perubahan). Indikator "Disimpan otomatis pukul HH:mm".</p>
+
+  <h2>Media Library</h2>
+  <p>Grid gambar dengan thumbnail. Upload zona drag-and-drop. Filter berdasarkan tipe file dan tanggal. Modal preview dengan metadata (nama, ukuran, dimensi, URL, alt text editable). Tombol insert ke artikel / copy URL / hapus.</p>
+
+  <h2>Settings</h2>
+  <p><strong>Tab Umum:</strong> Nama situs, tagline, URL, email kontak, logo, favicon.</p>
+  <p><strong>Tab SEO:</strong> Default meta description, Google Analytics ID, Google Search Console verification.</p>
+  <p><strong>Tab Newsletter:</strong> Konfigurasi provider email (Mailchimp/Brevo API key).</p>
+  <p><strong>Tab Keamanan:</strong> Ganti password admin, session timeout setting.</p>
+</section>
+
+<!-- ──────────────────────────────────────────
+  BAGIAN IV — TEKNIS
+────────────────────────────────────────── -->
+
+<!-- 14 FUNCTIONAL REQUIREMENTS -->
+<section id="s14" class="section">
+  <div class="section-number"><span>14</span></div>
+  <h1>Functional Requirements</h1>
+
+  <h2>Authentication</h2>
+  <ul>
+    <li>FR-AUTH-01: Sistem harus mendukung login dengan email dan password</li>
+    <li>FR-AUTH-02: Token JWT harus di-expire dalam 1 jam; refresh token valid 7 hari</li>
+    <li>FR-AUTH-03: Percobaan login gagal lebih dari 5 kali dalam 10 menit harus menghasilkan lockout sementara</li>
+    <li>FR-AUTH-04: Password harus di-hash menggunakan bcrypt dengan salt rounds minimum 10</li>
+    <li>FR-AUTH-05: Logout harus menginvalidasi token di sisi server</li>
+  </ul>
+
+  <h2>User Management</h2>
+  <ul>
+    <li>FR-USER-01: Super Admin dapat membuat, mengedit, menonaktifkan, dan menghapus akun user</li>
+    <li>FR-USER-02: Setiap user memiliki tepat satu role</li>
+    <li>FR-USER-03: User yang dinonaktifkan tidak dapat login meski memiliki token yang valid</li>
+    <li>FR-USER-04: Profil penulis (bio, foto, sosmed) dapat diedit oleh user sendiri dan Admin</li>
+  </ul>
+
+  <h2>Article Management</h2>
+  <ul>
+    <li>FR-ART-01: Setiap artikel harus memiliki judul, slug unik, konten, kategori, dan penulis</li>
+    <li>FR-ART-02: Slug harus otomatis di-generate dari judul, lowercase, tanpa spasi (gunakan tanda hubung)</li>
+    <li>FR-ART-03: Sistem harus mencegah slug duplikat dengan menambah suffix numerik (-1, -2, dst.)</li>
+    <li>FR-ART-04: Artikel harus mendukung status: draft, pending_review, revision, approved, scheduled, published, archived</li>
+    <li>FR-ART-05: Artikel yang dijadwalkan harus tayang otomatis pada waktu yang ditentukan via background job</li>
+    <li>FR-ART-06: Setiap perubahan artikel harus tersimpan sebagai revision dengan timestamp dan user yang mengubah</li>
+    <li>FR-ART-07: Soft delete — artikel yang "dihapus" dipindahkan ke arsip, tidak langsung dihapus dari database</li>
+    <li>FR-ART-08: Author hanya bisa melihat dan mengedit artikel miliknya sendiri</li>
+  </ul>
+
+  <h2>Search</h2>
+  <ul>
+    <li>FR-SEARCH-01: Pencarian harus mencakup field: judul, excerpt, dan body artikel</li>
+    <li>FR-SEARCH-02: Hasil pencarian hanya menampilkan artikel berstatus published</li>
+    <li>FR-SEARCH-03: Hasil diurutkan berdasarkan relevansi (ranking) lalu tanggal terbaru</li>
+  </ul>
+
+  <h2>Media Upload</h2>
+  <ul>
+    <li>FR-MEDIA-01: Sistem mendukung upload JPG, PNG, WebP, GIF dengan ukuran maksimal 10MB per file</li>
+    <li>FR-MEDIA-02: Gambar yang diupload harus otomatis di-resize ke beberapa ukuran (thumbnail, medium, large)</li>
+    <li>FR-MEDIA-03: Alt text harus bisa diisi dan diedit per gambar</li>
+    <li>FR-MEDIA-04: URL gambar harus stabil dan tidak berubah setelah upload</li>
+  </ul>
+
+  <h2>Newsletter</h2>
+  <ul>
+    <li>FR-NEWS-01: Form newsletter harus memvalidasi format email sebelum submit</li>
+    <li>FR-NEWS-02: Email yang sudah terdaftar tidak boleh didaftarkan lagi (response error yang sopan)</li>
+    <li>FR-NEWS-03: Setiap subscriber harus mendapatkan email konfirmasi (double opt-in)</li>
+    <li>FR-NEWS-04: Admin dapat export daftar subscriber ke CSV</li>
+  </ul>
+</section>
+
+<!-- 15 NON-FUNCTIONAL REQUIREMENTS -->
+<section id="s15" class="section section-alt">
+  <div class="section-number"><span>15</span></div>
+  <h1>Non-Functional Requirements</h1>
+
+  <h2>Performance</h2>
+  <ul>
+    <li>Largest Contentful Paint (LCP) &lt; 2.5 detik pada koneksi 4G average</li>
+    <li>Time to First Byte (TTFB) &lt; 800ms</li>
+    <li>Cumulative Layout Shift (CLS) &lt; 0.1</li>
+    <li>First Contentful Paint (FCP) &lt; 1.5 detik</li>
+    <li>API endpoint response time &lt; 300ms untuk query standar</li>
+    <li>Gambar wajib menggunakan format WebP dengan lazy loading</li>
+  </ul>
+
+  <h2>Scalability</h2>
+  <ul>
+    <li>Sistem harus mampu menangani 1.000 concurrent users tanpa degradasi signifikan</li>
+    <li>Database harus didesain dengan indexing yang memungkinkan scale hingga 1 juta artikel</li>
+    <li>Arsitektur modular agar mudah scale komponen tertentu secara independen</li>
+  </ul>
+
+  <h2>Security</h2>
+  <ul>
+    <li>Semua komunikasi menggunakan HTTPS (TLS 1.2+)</li>
+    <li>Input validation di frontend dan backend (whitelisting, sanitasi)</li>
+    <li>XSS prevention via sanitasi konten HTML di rich text editor output</li>
+    <li>SQL injection prevention via parameterized queries (TypeORM)</li>
+    <li>Rate limiting pada endpoint publik dan CMS</li>
+    <li>CORS policy yang ketat — hanya domain yang diizinkan</li>
+  </ul>
+
+  <h2>Accessibility</h2>
+  <ul>
+    <li>Memenuhi standar WCAG 2.1 Level AA</li>
+    <li>Semua gambar memiliki alt text yang bermakna</li>
+    <li>Navigasi keyboard-friendly</li>
+    <li>Kontras warna minimum 4.5:1 untuk teks normal</li>
+    <li>Aria labels pada elemen interaktif</li>
+  </ul>
+
+  <h2>Availability</h2>
+  <ul>
+    <li>Target uptime 99.5% per bulan</li>
+    <li>Deployment dengan zero-downtime (rolling update atau blue-green)</li>
+    <li>Health check endpoint untuk monitoring</li>
+  </ul>
+
+  <h2>Logging & Monitoring</h2>
+  <ul>
+    <li>Application logs dengan level info, warn, error</li>
+    <li>Error tracking via Sentry atau equivalent</li>
+    <li>Uptime monitoring via UptimeRobot atau Grafana</li>
+    <li>Audit log semua aksi admin tersimpan di database</li>
+  </ul>
+</section>
+
+<!-- 16 SEO REQUIREMENTS -->
+<section id="s16" class="section">
+  <div class="section-number"><span>16</span></div>
+  <h1>SEO Requirements</h1>
+  <p class="lead">SEO adalah prioritas utama Bakung Media. Setiap elemen teknis dirancang untuk memaksimalkan visibilitas di mesin pencari, khususnya Google.</p>
+
+  <h2>URL Structure</h2>
+  <ul>
+    <li>URL bersih, lowercase, tanpa karakter spesial: <code>/[kategori]/[slug-artikel]</code></li>
+    <li>Slug berbasis judul artikel, otomatis di-generate, editable, dan unik</li>
+    <li>Tidak ada parameter query di URL artikel (<code>?id=123</code> tidak diizinkan)</li>
+    <li>URL kategori: <code>/berita</code>, <code>/opini</code>, <code>/teknologi</code></li>
+  </ul>
+
+  <h2>Meta Tags</h2>
+  <ul>
+    <li><strong>Meta Title:</strong> Diisi per artikel via CMS, default: "[Judul Artikel] — Bakung Media", max 60 karakter</li>
+    <li><strong>Meta Description:</strong> Diisi per artikel via CMS, max 160 karakter</li>
+    <li><strong>Canonical URL:</strong> Otomatis di-set ke URL artikel yang bersangkutan, override manual jika diperlukan</li>
+    <li><strong>Robots:</strong> <code>index, follow</code> untuk artikel published; <code>noindex</code> untuk draft, halaman admin, halaman pencarian</li>
+  </ul>
+
+  <h2>Open Graph & Social Sharing</h2>
+  <ul>
+    <li><code>og:title</code>, <code>og:description</code>, <code>og:image</code>, <code>og:url</code>, <code>og:type: article</code></li>
+    <li><code>twitter:card: summary_large_image</code>, <code>twitter:title</code>, <code>twitter:description</code>, <code>twitter:image</code></li>
+    <li>OG image default jika tidak ada featured image yang dispesifikasi</li>
+  </ul>
+
+  <h2>Sitemap & Robots</h2>
+  <ul>
+    <li><code>/sitemap.xml</code> — generate dinamis dari database, mencakup semua artikel published, halaman statis, dan kategori</li>
+    <li><code>/robots.txt</code> — izinkan semua crawler pada halaman publik, blokir <code>/admin/*</code></li>
+    <li>Sitemap di-register di Google Search Console</li>
+  </ul>
+
+  <h2>Schema Markup</h2>
+  <ul>
+    <li><strong>Article Schema:</strong> <code>@type: NewsArticle</code> dengan headline, datePublished, dateModified, author, publisher, image</li>
+    <li><strong>BreadcrumbList Schema:</strong> di setiap halaman artikel dan kategori</li>
+    <li><strong>Organization Schema:</strong> di homepage untuk informasi brand Bakung Media</li>
+    <li><strong>WebSite Schema:</strong> dengan SearchAction untuk Google Sitelinks Search</li>
+  </ul>
+
+  <h2>Heading Structure</h2>
+  <ul>
+    <li>Hanya satu <code>&lt;h1&gt;</code> per halaman — judul artikel</li>
+    <li>Subheading dalam artikel menggunakan <code>&lt;h2&gt;</code> dan <code>&lt;h3&gt;</code></li>
+    <li>Heading tidak digunakan hanya untuk styling</li>
+  </ul>
+
+  <h2>Next.js Rendering Strategy</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Halaman</th><th>Strategy</th><th>Alasan</th></tr></thead>
+      <tbody>
+        <tr><td>Homepage</td><td>ISR (revalidate: 60 detik)</td><td>Konten sering berubah, tapi tidak perlu real-time</td></tr>
+        <tr><td>Artikel Detail</td><td>ISR (revalidate: 300 detik)</td><td>Konten stabil, cache lama OK</td></tr>
+        <tr><td>Kategori / Tag / Author</td><td>ISR (revalidate: 120 detik)</td><td>Daftar artikel berubah periodik</td></tr>
+        <tr><td>Hasil Pencarian</td><td>SSR</td><td>Query unik per request</td></tr>
+        <tr><td>Halaman Statis</td><td>SSG (generateStaticParams)</td><td>Konten sangat jarang berubah</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 17 CONTENT / DATA MODEL -->
+<section id="s17" class="section section-alt">
+  <div class="section-number"><span>17</span></div>
+  <h1>Content Model / Data Model</h1>
+
+  <h2>Entitas Utama & Fields</h2>
+
+  <h3>User</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Field</th><th>Tipe</th><th>Keterangan</th></tr></thead>
+      <tbody>
+        <tr><td>id</td><td>UUID</td><td>Primary key</td></tr>
+        <tr><td>email</td><td>varchar(255)</td><td>Unique, login credential</td></tr>
+        <tr><td>password_hash</td><td>varchar</td><td>Bcrypt hash</td></tr>
+        <tr><td>role_id</td><td>FK → Role</td><td>Role pengguna</td></tr>
+        <tr><td>is_active</td><td>boolean</td><td>Akun aktif/nonaktif</td></tr>
+        <tr><td>created_at / updated_at</td><td>timestamp</td><td>Audit timestamps</td></tr>
+        <tr><td>deleted_at</td><td>timestamp|null</td><td>Soft delete</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Article</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Field</th><th>Tipe</th><th>Keterangan</th></tr></thead>
+      <tbody>
+        <tr><td>id</td><td>UUID</td><td>Primary key</td></tr>
+        <tr><td>title</td><td>varchar(500)</td><td>Judul artikel</td></tr>
+        <tr><td>slug</td><td>varchar(500)</td><td>Unique URL-friendly string</td></tr>
+        <tr><td>content</td><td>text</td><td>Body artikel (HTML/JSON)</td></tr>
+        <tr><td>excerpt</td><td>varchar(500)</td><td>Ringkasan singkat</td></tr>
+        <tr><td>status</td><td>enum</td><td>draft/pending_review/revision/approved/scheduled/published/archived</td></tr>
+        <tr><td>featured_image_id</td><td>FK → Media</td><td>Gambar utama</td></tr>
+        <tr><td>author_id</td><td>FK → User</td><td>Penulis artikel</td></tr>
+        <tr><td>category_id</td><td>FK → Category</td><td>Kategori utama</td></tr>
+        <tr><td>published_at</td><td>timestamp|null</td><td>Waktu publish (atau jadwal)</td></tr>
+        <tr><td>view_count</td><td>integer</td><td>Counter views</td></tr>
+        <tr><td>seo_id</td><td>FK → SeoMeta</td><td>SEO metadata</td></tr>
+        <tr><td>created_at / updated_at / deleted_at</td><td>timestamp</td><td>Timestamps</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Category</h3>
+  <p>Fields: id (UUID), name, slug, description, parent_id (self-referencing FK, nullable), sort_order, is_active, created_at, updated_at.</p>
+
+  <h3>Tag</h3>
+  <p>Fields: id (UUID), name, slug, created_at. Relasi many-to-many dengan Article melalui tabel pivot <code>article_tags</code>.</p>
+
+  <h3>Media</h3>
+  <p>Fields: id (UUID), filename, original_name, mime_type, size, path, url, alt_text, caption, uploaded_by (FK User), created_at, deleted_at.</p>
+
+  <h3>SeoMeta</h3>
+  <p>Fields: id (UUID), meta_title, meta_description, canonical_url, og_title, og_description, og_image_id (FK Media), twitter_card, created_at, updated_at.</p>
+
+  <h3>NewsletterSubscriber</h3>
+  <p>Fields: id (UUID), email, is_active, confirmed_at, subscribed_at, unsubscribed_at.</p>
+
+  <h3>Banner</h3>
+  <p>Fields: id (UUID), name, image_id (FK Media), target_url, position (enum: header/sidebar/in-article/footer), is_active, start_date, end_date, click_count, created_at, updated_at.</p>
+
+  <h3>AuditLog</h3>
+  <p>Fields: id (UUID), user_id (FK User), action (varchar), entity_type (varchar), entity_id (varchar), old_value (jsonb), new_value (jsonb), ip_address, created_at.</p>
+
+  <h2>Relasi Antar Entitas</h2>
+  <pre>User (1) ────── (*) Article          [User menulis banyak artikel]
+Article (*) ─── (1) Category         [Artikel punya satu kategori]
+Article (*) ─── (*) Tag              [via article_tags pivot]
+Article (1) ─── (1) SeoMeta         [One-to-one SEO metadata]
+Article (*) ─── (1) Media            [Featured image]
+Category (1) ── (*) Category         [Parent-child hierarki]
+User (1) ────── (1) AuthorProfile    [Profil penulis]</pre>
+</section>
+
+<!-- 18 DATABASE DESIGN -->
+<section id="s18" class="section">
+  <div class="section-number"><span>18</span></div>
+  <h1>Database Design Overview</h1>
+  <p class="lead">Database menggunakan PostgreSQL dengan TypeORM. Desain mengutamakan integritas data, performa query artikel, dan kemudahan audit.</p>
+
+  <h2>Indexing Strategi</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Tabel</th><th>Index</th><th>Alasan</th></tr></thead>
+      <tbody>
+        <tr><td>articles</td><td>slug (UNIQUE)</td><td>Lookup by slug sangat sering</td></tr>
+        <tr><td>articles</td><td>status, published_at DESC</td><td>Query artikel published terbaru</td></tr>
+        <tr><td>articles</td><td>category_id, status</td><td>Filter artikel per kategori</td></tr>
+        <tr><td>articles</td><td>author_id, status</td><td>Filter artikel per penulis</td></tr>
+        <tr><td>articles</td><td>tsvector (GIN)</td><td>Full-text search PostgreSQL</td></tr>
+        <tr><td>categories</td><td>slug (UNIQUE)</td><td>Lookup by slug</td></tr>
+        <tr><td>tags</td><td>slug (UNIQUE)</td><td>Lookup by slug</td></tr>
+        <tr><td>newsletter_subscribers</td><td>email (UNIQUE)</td><td>Cegah duplikat subscriber</td></tr>
+        <tr><td>audit_logs</td><td>user_id, created_at DESC</td><td>Tampilan log per user</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Soft Delete Strategy</h2>
+  <p>Semua entitas utama (articles, users, media, categories) menggunakan kolom <code>deleted_at TIMESTAMP NULL</code>. Record yang dihapus tidak dihapus secara fisik — hanya diisi <code>deleted_at</code>. Semua query default menggunakan filter <code>WHERE deleted_at IS NULL</code> via TypeORM's <code>@DeleteDateColumn()</code> decorator.</p>
+
+  <h2>Scheduled Article</h2>
+  <p>Artikel dengan status <code>scheduled</code> dan <code>published_at</code> di masa depan akan di-proses oleh background job (NestJS Bull Queue atau cron task) yang berjalan setiap menit — mengubah status menjadi <code>published</code> jika waktu sudah tiba.</p>
+
+  <h2>View Count</h2>
+  <p>Counter view per artikel diincrement secara asynchronous via Redis counter atau queue, lalu di-flush ke database setiap interval tertentu. Ini menghindari database bottleneck pada artikel viral.</p>
+</section>
+
+<!-- 19 API DESIGN -->
+<section id="s19" class="section section-dark">
+  <div class="section-number"><span>19</span></div>
+  <h1>API Design Overview</h1>
+  <p class="lead">Backend NestJS mengeksposes REST API dengan autentikasi JWT. Semua endpoint terstruktur dalam modul yang jelas dan terdokumentasi via Swagger.</p>
+
+  <h2>Auth Module</h2>
+  <div class="endpoint"><span class="method post">POST</span>/api/auth/login</div><br>
+  <div class="endpoint"><span class="method post">POST</span>/api/auth/refresh</div><br>
+  <div class="endpoint"><span class="method post">POST</span>/api/auth/logout</div>
+
+  <h2>Articles Module</h2>
+  <div class="endpoint"><span class="method get">GET</span>/api/articles — List artikel (publik, filter: status, kategori, tag)</div><br>
+  <div class="endpoint"><span class="method get">GET</span>/api/articles/:slug — Detail artikel by slug</div><br>
+  <div class="endpoint"><span class="method post">POST</span>/api/articles — Buat artikel baru (Auth)</div><br>
+  <div class="endpoint"><span class="method put">PUT</span>/api/articles/:id — Update artikel (Auth)</div><br>
+  <div class="endpoint"><span class="method patch">PATCH</span>/api/articles/:id/status — Ubah status (Auth)</div><br>
+  <div class="endpoint"><span class="method delete">DEL</span>/api/articles/:id — Soft delete (Auth)</div><br>
+  <div class="endpoint"><span class="method get">GET</span>/api/articles/:id/revisions — Riwayat revisi (Auth)</div>
+
+  <h2>Categories Module</h2>
+  <div class="endpoint"><span class="method get">GET</span>/api/categories</div><br>
+  <div class="endpoint"><span class="method post">POST</span>/api/categories (Auth)</div><br>
+  <div class="endpoint"><span class="method put">PUT</span>/api/categories/:id (Auth)</div><br>
+  <div class="endpoint"><span class="method delete">DEL</span>/api/categories/:id (Auth)</div>
+
+  <h2>Tags Module</h2>
+  <div class="endpoint"><span class="method get">GET</span>/api/tags</div><br>
+  <div class="endpoint"><span class="method post">POST</span>/api/tags (Auth)</div>
+
+  <h2>Media Module</h2>
+  <div class="endpoint"><span class="method get">GET</span>/api/media — List media library (Auth)</div><br>
+  <div class="endpoint"><span class="method post">POST</span>/api/media/upload — Upload file (Auth, multipart)</div><br>
+  <div class="endpoint"><span class="method delete">DEL</span>/api/media/:id (Auth)</div>
+
+  <h2>Users Module</h2>
+  <div class="endpoint"><span class="method get">GET</span>/api/users (Auth: Admin+)</div><br>
+  <div class="endpoint"><span class="method post">POST</span>/api/users (Auth: Admin+)</div><br>
+  <div class="endpoint"><span class="method put">PUT</span>/api/users/:id (Auth)</div><br>
+  <div class="endpoint"><span class="method get">GET</span>/api/users/:username/articles — Artikel by author (publik)</div>
+
+  <h2>Newsletter Module</h2>
+  <div class="endpoint"><span class="method post">POST</span>/api/newsletter/subscribe — Subscribe (publik)</div><br>
+  <div class="endpoint"><span class="method get">GET</span>/api/newsletter/subscribers (Auth: Admin)</div><br>
+  <div class="endpoint"><span class="method get">GET</span>/api/newsletter/subscribers/export (Auth: Admin)</div>
+
+  <h2>Search Module</h2>
+  <div class="endpoint"><span class="method get">GET</span>/api/search?q=[keyword]&amp;category=&amp;page=</div>
+
+  <h2>Banners Module</h2>
+  <div class="endpoint"><span class="method get">GET</span>/api/banners?position=[pos] — Untuk portal publik</div><br>
+  <div class="endpoint"><span class="method post">POST</span>/api/banners (Auth)</div>
+
+  <h2>Settings & Analytics</h2>
+  <div class="endpoint"><span class="method get">GET</span>/api/settings (Auth: Admin)</div><br>
+  <div class="endpoint"><span class="method put">PUT</span>/api/settings (Auth: Super Admin)</div><br>
+  <div class="endpoint"><span class="method get">GET</span>/api/analytics/summary (Auth)</div><br>
+  <div class="endpoint"><span class="method get">GET</span>/api/audit-logs (Auth: Admin)</div>
+
+  <div class="callout callout-dark" style="margin-top:24px;">
+    <div class="callout-label">📖 Dokumentasi API</div>
+    <p>Semua endpoint didokumentasikan via Swagger (<code>/api/docs</code>) menggunakan decorator NestJS <code>@ApiOperation</code>, <code>@ApiResponse</code>, dan <code>@ApiProperty</code>. Tersedia di environment development dan staging.</p>
+  </div>
+</section>
+
+<!-- 20 FRONTEND ARCHITECTURE -->
+<section id="s20" class="section">
+  <div class="section-number"><span>20</span></div>
+  <h1>Frontend Architecture Overview</h1>
+
+  <h2>Struktur Proyek Next.js</h2>
+  <pre>src/
+├── app/                        # App Router (Next.js 14+)
+│   ├── (public)/               # Layout grup untuk portal publik
+│   │   ├── layout.tsx          # Layout utama + header/footer
+│   │   ├── page.tsx            # Homepage
+│   │   ├── [kategori]/
+│   │   │   ├── page.tsx        # Category listing
+│   │   │   └── [slug]/
+│   │   │       └── page.tsx    # Article detail
+│   │   ├── penulis/[username]/page.tsx
+│   │   ├── tag/[slug]/page.tsx
+│   │   └── cari/page.tsx
+│   ├── (cms)/                  # Layout grup untuk CMS
+│   │   ├── layout.tsx          # CMS shell layout + sidebar
+│   │   ├── login/page.tsx
+│   │   ├── dashboard/page.tsx
+│   │   ├── artikel/
+│   │   │   ├── page.tsx        # Artikel list
+│   │   │   ├── baru/page.tsx   # Create
+│   │   │   └── [id]/edit/page.tsx
+│   │   └── ...
+├── components/
+│   ├── public/                 # Komponen portal publik
+│   │   ├── ArticleCard.tsx
+│   │   ├── HeroSection.tsx
+│   │   ├── CategoryNav.tsx
+│   │   └── NewsletterWidget.tsx
+│   ├── cms/                    # Komponen CMS
+│   │   ├── RichTextEditor.tsx
+│   │   ├── MediaPicker.tsx
+│   │   └── ArticleStatusBadge.tsx
+│   └── ui/                     # Shared UI primitives
+│       ├── Button.tsx
+│       ├── Input.tsx
+│       └── Modal.tsx
+├── lib/
+│   ├── api.ts                  # API client (fetch wrapper)
+│   ├── auth.ts                 # Auth utilities
+│   └── seo.ts                  # SEO helper functions
+├── hooks/                      # Custom React hooks
+├── types/                      # TypeScript types/interfaces
+└── styles/
+    └── globals.css             # Tailwind base + custom vars</pre>
+
+  <h2>Fetching Strategy</h2>
+  <ul>
+    <li><strong>Server Components (default):</strong> Semua data fetching dilakukan di server untuk halaman publik — menghindari waterfall dan mengoptimalkan SEO</li>
+    <li><strong>Client Components:</strong> Digunakan hanya untuk interaksi (form, rich text editor, real-time updates di CMS)</li>
+    <li><strong>SWR / React Query:</strong> Digunakan di CMS untuk data yang butuh re-fetch otomatis (dashboard metrics, article list)</li>
+  </ul>
+
+  <h2>SEO Strategy</h2>
+  <ul>
+    <li>Gunakan Next.js <code>generateMetadata()</code> per route untuk meta tag dinamis</li>
+    <li>Schema markup di-inject via <code>&lt;script type="application/ld+json"&gt;</code> di server component</li>
+    <li>Sitemap via <code>app/sitemap.ts</code> dengan data dari API</li>
+    <li>OG image via <code>app/opengraph-image.tsx</code> (Next.js ImageResponse)</li>
+  </ul>
+
+  <h2>State Management</h2>
+  <ul>
+    <li><strong>Zustand:</strong> Untuk state global CMS (auth user, sidebar toggle, toast notifications)</li>
+    <li><strong>React Query/SWR:</strong> Untuk server state (artikel, kategori, dll.)</li>
+    <li><strong>URL params:</strong> Untuk filter dan pagination (searchParams)</li>
+    <li>Hindari Context API untuk state yang sering berubah</li>
+  </ul>
+
+  <h2>Image Optimization</h2>
+  <ul>
+    <li>Selalu gunakan komponen <code>&lt;Image /&gt;</code> dari <code>next/image</code></li>
+    <li>Format otomatis ke WebP jika browser mendukung</li>
+    <li>Lazy loading dan placeholder blur untuk semua gambar artikel</li>
+    <li>Sizes attribute dikonfigurasi per konteks (hero: full-width, thumbnail: 400px)</li>
+  </ul>
+</section>
+
+<!-- 21 BACKEND ARCHITECTURE -->
+<section id="s21" class="section section-alt">
+  <div class="section-number"><span>21</span></div>
+  <h1>Backend Architecture Overview</h1>
+
+  <h2>Module-Based Architecture (NestJS)</h2>
+  <pre>src/
+├── main.ts                     # Bootstrap NestJS app
+├── app.module.ts               # Root module
+├── modules/
+│   ├── auth/                   # JWT auth, guards, strategies
+│   ├── users/                  # User CRUD, profile
+│   ├── roles/                  # Role definitions
+│   ├── articles/               # Article CRUD, status transitions
+│   ├── categories/             # Category management
+│   ├── tags/                   # Tag management
+│   ├── media/                  # File upload, library
+│   ├── comments/               # Comment moderation
+│   ├── newsletter/             # Subscribers
+│   ├── banners/                # Banner management
+│   ├── search/                 # Full-text search
+│   ├── analytics/              # Summary metrics
+│   ├── audit-log/              # Audit trail
+│   ├── settings/               # Global config
+│   └── scheduler/              # Background jobs
+├── common/
+│   ├── guards/                 # RolesGuard, JwtAuthGuard
+│   ├── decorators/             # @Roles(), @CurrentUser()
+│   ├── interceptors/           # TransformResponse, LoggingInterceptor
+│   ├── filters/                # GlobalExceptionFilter
+│   └── pipes/                  # ValidationPipe
+└── config/                     # ConfigModule, env schemas</pre>
+
+  <h2>Controller → Service → Repository Flow</h2>
+  <ul>
+    <li><strong>Controller:</strong> Menerima request HTTP, validasi DTO via class-validator, delegasi ke Service. Tidak ada business logic.</li>
+    <li><strong>Service:</strong> Business logic, orchestrasi, memanggil Repository dan service lain. Unit-testable.</li>
+    <li><strong>Repository:</strong> Akses database via TypeORM. Custom query jika diperlukan. Tidak ada business logic.</li>
+  </ul>
+
+  <h2>Authentication Flow</h2>
+  <ul>
+    <li>Login → validate credentials → issue Access Token (JWT, 1 jam) + Refresh Token (7 hari, stored in DB)</li>
+    <li>Setiap request protected: <code>JwtAuthGuard</code> memvalidasi token</li>
+    <li>Authorization: <code>RolesGuard</code> memeriksa role user vs. decorator <code>@Roles()</code> pada endpoint</li>
+  </ul>
+
+  <h2>Validation</h2>
+  <p>Semua DTO menggunakan <code>class-validator</code> decorator: <code>@IsString()</code>, <code>@MaxLength()</code>, <code>@IsEmail()</code>, dll. <code>ValidationPipe</code> dikonfigurasi globally dengan <code>whitelist: true</code> dan <code>forbidNonWhitelisted: true</code> untuk keamanan.</p>
+
+  <h2>File Upload</h2>
+  <p>Menggunakan <code>@nestjs/platform-express</code> dengan Multer. File divalidasi berdasarkan MIME type dan ukuran. Gambar di-resize via <code>sharp</code> library ke beberapa ukuran. Disimpan ke lokal (development) atau cloud storage (production: S3 / Cloudflare R2).</p>
+
+  <h2>Background Jobs — Scheduled Publishing</h2>
+  <p>Menggunakan <code>@nestjs/schedule</code> dengan cron job yang berjalan setiap menit: query artikel dengan <code>status = 'scheduled'</code> dan <code>published_at &lt;= NOW()</code>, lalu update status menjadi <code>published</code>. Logging setiap batch yang diproses.</p>
+</section>
+
+<!-- ──────────────────────────────────────────
+  BAGIAN V — OPERASIONAL
+────────────────────────────────────────── -->
+
+<!-- 22 EDITORIAL WORKFLOW -->
+<section id="s22" class="section">
+  <div class="section-number"><span>22</span></div>
+  <h1>Editorial Workflow</h1>
+  <p class="lead">Workflow konten yang terstruktur memastikan setiap artikel melalui proses review yang tepat sebelum tayang di hadapan pembaca.</p>
+
+  <h2>Diagram Status Artikel</h2>
+  <div class="status-flow">
+    <span class="status-pill s-draft">DRAFT</span>
+    <div class="status-arrow s-draft-arrow"></div>
+    <span class="status-pill s-review">REVIEW</span>
+    <div class="status-arrow s-review-arrow"></div>
+    <span class="status-pill s-approved">APPROVED</span>
+    <div class="status-arrow s-approved-arrow"></div>
+    <span class="status-pill s-sched">SCHEDULED</span>
+    <div class="status-arrow s-sched-arrow"></div>
+    <span class="status-pill s-pub">PUBLISHED</span>
+    <div class="status-arrow s-pub-arrow"></div>
+    <span class="status-pill s-arch">ARCHIVED</span>
+  </div>
+
+  <div class="callout" style="margin-top: 8px;">
+    <div class="callout-label">Catatan Revisi</div>
+    <p>Dari status REVIEW, Editor dapat mengembalikan artikel ke penulis dengan status REVISION (beserta catatan). Penulis memperbaiki dan submit ulang ke status REVIEW.</p>
+  </div>
+
+  <h2>Aturan Transisi Status</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Dari</th><th>Ke</th><th>Siapa</th><th>Syarat</th></tr></thead>
+      <tbody>
+        <tr><td>—</td><td>DRAFT</td><td>Author, Editor, Admin</td><td>Artikel baru dibuat</td></tr>
+        <tr><td>DRAFT</td><td>PENDING_REVIEW</td><td>Author</td><td>Artikel siap direview</td></tr>
+        <tr><td>PENDING_REVIEW</td><td>REVISION</td><td>Editor, Admin</td><td>Perlu perbaikan + catatan wajib diisi</td></tr>
+        <tr><td>REVISION</td><td>PENDING_REVIEW</td><td>Author</td><td>Setelah perbaikan selesai</td></tr>
+        <tr><td>PENDING_REVIEW</td><td>APPROVED</td><td>Editor, Admin</td><td>Artikel lolos review</td></tr>
+        <tr><td>APPROVED</td><td>PUBLISHED</td><td>Editor, Admin</td><td>Publish langsung</td></tr>
+        <tr><td>APPROVED</td><td>SCHEDULED</td><td>Editor, Admin</td><td>Isi tanggal+jam publikasi</td></tr>
+        <tr><td>SCHEDULED</td><td>PUBLISHED</td><td>Sistem (otomatis)</td><td>Waktu jadwal telah tiba</td></tr>
+        <tr><td>PUBLISHED</td><td>ARCHIVED</td><td>Editor, Admin</td><td>Artikel tidak relevan lagi</td></tr>
+        <tr><td>PUBLISHED</td><td>DRAFT</td><td>Editor, Admin</td><td>Unpublish untuk diedit ulang</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 23 SECURITY -->
+<section id="s23" class="section section-alt">
+  <div class="section-number"><span>23</span></div>
+  <h1>Security Requirements</h1>
+
+  <h2>Authentication & Session</h2>
+  <ul>
+    <li>JWT Access Token: expire 1 jam, signed dengan algoritma RS256 atau HS256 dengan secret yang kuat</li>
+    <li>Refresh Token: expire 7 hari, disimpan di database, bisa di-revoke</li>
+    <li>Tidak ada registrasi self-service di CMS; akun hanya dibuat oleh Super Admin</li>
+    <li>Session invalidation saat logout (hapus refresh token dari DB)</li>
+  </ul>
+
+  <h2>Password Security</h2>
+  <ul>
+    <li>Bcrypt dengan salt rounds = 12</li>
+    <li>Minimal panjang password: 8 karakter, harus mengandung huruf dan angka</li>
+    <li>Tidak pernah menyimpan atau log password plaintext</li>
+    <li>Fitur reset password via email dengan token OTP satu kali</li>
+  </ul>
+
+  <h2>Input Validation & Sanitization</h2>
+  <ul>
+    <li>Semua input divalidasi di backend via class-validator (tidak mengandalkan frontend saja)</li>
+    <li>HTML dari rich text editor di-sanitize via <code>DOMPurify</code> atau library equivalen sebelum disimpan ke DB</li>
+    <li>Upload file: validasi MIME type (whitelist), ekstensi, dan ukuran. Simpan dengan nama file yang di-generate, bukan nama asli dari user</li>
+  </ul>
+
+  <h2>RBAC & Authorization</h2>
+  <ul>
+    <li>Setiap endpoint sensitif dilindungi oleh <code>JwtAuthGuard</code> + <code>RolesGuard</code></li>
+    <li>Author tidak bisa mengakses atau mengubah data milik user lain meskipun mereka tahu ID-nya</li>
+    <li>Validasi kepemilikan resource dilakukan di layer Service, bukan hanya di frontend</li>
+  </ul>
+
+  <h2>Rate Limiting & Anti-Abuse</h2>
+  <ul>
+    <li>Rate limit pada endpoint login: max 5 request per menit per IP</li>
+    <li>Rate limit pada endpoint newsletter subscribe: max 3 per IP per jam</li>
+    <li>Rate limit global API via NestJS <code>@nestjs/throttler</code></li>
+    <li>CAPTCHA (hCaptcha/reCAPTCHA) pada form newsletter untuk cegah bot</li>
+  </ul>
+
+  <h2>Audit Log & Monitoring</h2>
+  <ul>
+    <li>Setiap aksi CRUD pada entitas penting (artikel, user, kategori, banner) dicatat di audit_log dengan user, timestamp, dan IP</li>
+    <li>Alert sistem jika ada aktivitas mencurigakan (banyak login gagal, akses luar jam kerja)</li>
+  </ul>
+</section>
+
+<!-- 24 ANALYTICS -->
+<section id="s24" class="section">
+  <div class="section-number"><span>24</span></div>
+  <h1>Analytics and Reporting</h1>
+
+  <h2>Metrik Internal (Tersedia di Dashboard CMS)</h2>
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Statistik Konten</div>
+      <div class="card-desc">Total artikel (per status), artikel published hari ini, artikel terjadwal, artikel terpopuler (by view count)</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Performa Kategori</div>
+      <div class="card-desc">Jumlah artikel per kategori, artikel terbanyak dilihat per kategori</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Produktivitas Author</div>
+      <div class="card-desc">Jumlah artikel per penulis dalam periode tertentu, rata-rata waktu draft ke publish</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Newsletter Growth</div>
+      <div class="card-desc">Total subscriber aktif, subscriber baru per minggu, unsubscribe rate</div>
+    </div>
+  </div>
+
+  <h2>Integrasi Analytics Eksternal</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Tool</th><th>Fungsi</th><th>Prioritas</th></tr></thead>
+      <tbody>
+        <tr><td>Google Analytics 4</td><td>Traffic, bounce rate, session, sumber traffic, behavior flow</td><td><span class="badge badge-p1">MVP</span></td></tr>
+        <tr><td>Google Search Console</td><td>Impressi, CTR, posisi keyword di Google</td><td><span class="badge badge-p1">MVP</span></td></tr>
+        <tr><td>Hotjar / Clarity</td><td>Heatmap, session recording, scroll depth</td><td><span class="badge badge-p2">P2</span></td></tr>
+        <tr><td>Datadog / Grafana</td><td>Infrastructure monitoring, API latency</td><td><span class="badge badge-p2">P2</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 25 THIRD-PARTY INTEGRATIONS -->
+<section id="s25" class="section section-alt">
+  <div class="section-number"><span>25</span></div>
+  <h1>Third-Party Integrations</h1>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Kategori</th><th>Tool Rekomendasi</th><th>Alasan</th><th>Phase</th></tr></thead>
+      <tbody>
+        <tr><td>Analytics</td><td>Google Analytics 4</td><td>Free, powerful, standard industri</td><td>MVP</td></tr>
+        <tr><td>Email Newsletter</td><td>Brevo (ex-Sendinblue) atau Mailchimp</td><td>Free tier memadai untuk awal, API tersedia</td><td>MVP</td></tr>
+        <tr><td>Cloud Storage</td><td>Cloudflare R2 atau AWS S3</td><td>Murah, CDN terintegrasi (R2), scalable</td><td>MVP (Production)</td></tr>
+        <tr><td>Image CDN</td><td>Cloudflare Images atau imgix</td><td>Resize on-demand, WebP otomatis</td><td>P2</td></tr>
+        <tr><td>CAPTCHA</td><td>hCaptcha</td><td>Privacy-friendly, free tier, mudah integrasi</td><td>MVP</td></tr>
+        <tr><td>Error Tracking</td><td>Sentry</td><td>Free tier, detail stack trace, alert</td><td>MVP</td></tr>
+        <tr><td>Search Enhancement</td><td>Meilisearch (self-hosted)</td><td>Lebih cepat & relevan dari pg full-text</td><td>P2</td></tr>
+        <tr><td>Social Sharing</td><td>Native Web Share API + fallback links</td><td>Tidak butuh third-party script berat</td><td>MVP</td></tr>
+        <tr><td>Comment System</td><td>Disqus atau Hyvor Talk</td><td>Siap pakai, moderasi sudah ada</td><td>Fase 2</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ──────────────────────────────────────────
+  BAGIAN VI — PERENCANAAN
+────────────────────────────────────────── -->
+
+<!-- 26 MVP SCOPE -->
+<section id="s26" class="section">
+  <div class="section-number"><span>26</span></div>
+  <h1>MVP Scope</h1>
+  <p class="lead">MVP Bakung Media dirancang untuk menghadirkan produk yang fungsional dan berkualitas, bukan sekadar prototype. Fokus pada jalur utama: membaca artikel dan mengelola konten editorial.</p>
+
+  <h2>Fitur yang Masuk MVP</h2>
+  <div class="two-col">
+    <div>
+      <h4>Portal Publik — MVP</h4>
+      <ul>
+        <li>Homepage dengan hero + latest + section kategori</li>
+        <li>Halaman kategori (daftar artikel)</li>
+        <li>Halaman detail artikel (full)</li>
+        <li>Navigasi kategori</li>
+        <li>Search (PostgreSQL full-text)</li>
+        <li>Halaman author</li>
+        <li>Halaman statis (Tentang, Kontak, dll.)</li>
+        <li>Newsletter subscribe form</li>
+        <li>Share artikel (native/fallback)</li>
+        <li>Responsive design (mobile-first)</li>
+        <li>SEO teknis penuh (meta, OG, schema, sitemap, robots)</li>
+        <li>Related articles</li>
+        <li>Banner placement (1–2 posisi)</li>
+      </ul>
+    </div>
+    <div>
+      <h4>CMS — MVP</h4>
+      <ul>
+        <li>Login & autentikasi JWT</li>
+        <li>RBAC (Super Admin, Admin, Editor, Author)</li>
+        <li>Dashboard ringkasan</li>
+        <li>CRUD artikel + rich text editor</li>
+        <li>Status workflow (draft → review → approve → publish → schedule)</li>
+        <li>Auto-save draft</li>
+        <li>Preview artikel</li>
+        <li>Revision history (basic)</li>
+        <li>CRUD kategori & tag</li>
+        <li>Media library (upload, browse, delete)</li>
+        <li>SEO metadata editor per artikel</li>
+        <li>Manajemen penulis/author</li>
+        <li>Halaman statis editor</li>
+        <li>Newsletter subscriber list</li>
+        <li>Audit log (basic)</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Tidak Masuk MVP (Dijadwalkan Fase 2+)</h2>
+  <div class="tag-row">
+    <span class="tag-chip">Komentar Pembaca</span>
+    <span class="tag-chip">Dark Mode</span>
+    <span class="tag-chip">Bookmark Artikel</span>
+    <span class="tag-chip">Mobile App</span>
+    <span class="tag-chip">Push Notification</span>
+    <span class="tag-chip">Personalization</span>
+    <span class="tag-chip">Meilisearch</span>
+    <span class="tag-chip">Subscription Premium</span>
+    <span class="tag-chip">Advanced Analytics</span>
+    <span class="tag-chip">AI Writing Tools</span>
+    <span class="tag-chip">Multi-language</span>
+  </div>
+</section>
+
+<!-- 27 FUTURE ENHANCEMENTS -->
+<section id="s27" class="section section-alt">
+  <div class="section-number"><span>27</span></div>
+  <h1>Future Enhancements</h1>
+
+  <h3>Fase 2 (Bulan 4–8 pasca launch)</h3>
+  <ul>
+    <li><strong>Komentar Pembaca:</strong> Integrasi Disqus atau sistem komentar native dengan moderasi</li>
+    <li><strong>Dark Mode:</strong> Toggle antara light/dark theme via localStorage preference</li>
+    <li><strong>Meilisearch Integration:</strong> Upgrade pencarian ke Meilisearch untuk performa dan relevansi lebih baik</li>
+    <li><strong>Bookmark Artikel:</strong> Simpan artikel favorit via localStorage (tanpa akun) atau akun pembaca</li>
+    <li><strong>Newsletter Digest:</strong> Pengiriman email ringkasan artikel mingguan/harian via Brevo/Mailchimp</li>
+    <li><strong>Trending Real-time:</strong> Artikel terpopuler berdasarkan view count real-time</li>
+  </ul>
+
+  <h3>Fase 3 (Bulan 9–18)</h3>
+  <ul>
+    <li><strong>Akun Pembaca:</strong> Registrasi, bookmark personal, riwayat baca</li>
+    <li><strong>Recommendation Engine:</strong> Artikel rekomendasi berbasis perilaku baca (collaborative filtering sederhana)</li>
+    <li><strong>Push Notification:</strong> Web push untuk artikel breaking news</li>
+    <li><strong>Advanced Analytics Dashboard:</strong> Chart detail traffic, performa artikel per periode, funnel baca</li>
+    <li><strong>Monetisasi Lanjutan:</strong> Sponsored content tagging, click tracking banner lebih detail</li>
+  </ul>
+
+  <h3>Fase 4 (18 Bulan+)</h3>
+  <ul>
+    <li><strong>Mobile App:</strong> React Native (iOS/Android) menggunakan API yang sama</li>
+    <li><strong>Subscription Premium:</strong> Artikel eksklusif untuk member berbayar</li>
+    <li><strong>AI Writing Assistant:</strong> Saran headline, auto-generate excerpt, grammar check</li>
+    <li><strong>Multi-language:</strong> Konten dalam Bahasa Indonesia dan Bahasa Inggris</li>
+    <li><strong>Live Reporting:</strong> Fitur live blog/ticker untuk kejadian real-time</li>
+  </ul>
+</section>
+
+<!-- 28 RISKS & MITIGATIONS -->
+<section id="s28" class="section">
+  <div class="section-number"><span>28</span></div>
+  <h1>Risks and Mitigations</h1>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Risiko</th><th>Kemungkinan</th><th>Dampak</th><th>Mitigasi</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>Performa lambat saat traffic spike</strong></td>
+          <td>Sedang</td><td>Tinggi</td>
+          <td>ISR/SSG di Next.js, caching API response, CDN untuk aset statis, database indexing yang baik</td>
+        </tr>
+        <tr>
+          <td><strong>Workflow editorial kacau</strong></td>
+          <td>Rendah</td><td>Tinggi</td>
+          <td>Status artikel yang ketat, RBAC yang terdefinisi, training onboarding tim redaksi</td>
+        </tr>
+        <tr>
+          <td><strong>SEO buruk / artikel tidak terindex</strong></td>
+          <td>Sedang</td><td>Tinggi</td>
+          <td>SSR/ISR memastikan konten ter-render di server, sitemap dinamis, Google Search Console monitoring</td>
+        </tr>
+        <tr>
+          <td><strong>Spam newsletter subscriber</strong></td>
+          <td>Tinggi</td><td>Sedang</td>
+          <td>Double opt-in, hCaptcha, rate limiting pada endpoint subscribe</td>
+        </tr>
+        <tr>
+          <td><strong>Keamanan admin panel bocor</strong></td>
+          <td>Rendah</td><td>Sangat Tinggi</td>
+          <td>JWT + refresh token, RBAC ketat, rate limiting login, audit log, HTTPS wajib</td>
+        </tr>
+        <tr>
+          <td><strong>Human error publishing artikel belum selesai</strong></td>
+          <td>Sedang</td><td>Sedang</td>
+          <td>Workflow review wajib, konfirmasi dialog sebelum publish, unpublish mudah dilakukan</td>
+        </tr>
+        <tr>
+          <td><strong>Database tidak scalable di masa depan</strong></td>
+          <td>Rendah</td><td>Tinggi</td>
+          <td>Desain schema yang normalized, indexing tepat, TypeORM migration yang terstruktur</td>
+        </tr>
+        <tr>
+          <td><strong>Downtime saat deploy</strong></td>
+          <td>Sedang</td><td>Sedang</td>
+          <td>Zero-downtime deployment (rolling update), health check endpoint, rollback strategy</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 29 TIMELINE / ROADMAP -->
+<section id="s29" class="section section-alt">
+  <div class="section-number"><span>29</span></div>
+  <h1>Timeline / Roadmap</h1>
+
+  <h2>MVP Roadmap (0–4 Bulan)</h2>
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Minggu 1–2</div>
+      <div class="tl-title">Discovery & Planning</div>
+      <div class="tl-desc">Finalisasi PRD, setup repository, arsitektur teknis, database schema draft, design system Figma, kickoff meeting tim.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Minggu 3–4</div>
+      <div class="tl-title">Design UI/UX</div>
+      <div class="tl-desc">Wireframe semua halaman publik dan CMS, design komponen, design system (color, typography, spacing), prototype interaktif untuk review stakeholder.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Minggu 5–8</div>
+      <div class="tl-title">Development — Foundation</div>
+      <div class="tl-desc">Setup project (Next.js + NestJS + PostgreSQL), modul autentikasi, RBAC, database migration awal, API artikel CRUD, frontend komponen dasar dan layout.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Minggu 9–12</div>
+      <div class="tl-title">Development — Core Features</div>
+      <div class="tl-desc">Rich text editor, media library, workflow editorial, portal publik (homepage, kategori, artikel detail), search, newsletter, banner, SEO implementation, sitemap.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Minggu 13–14</div>
+      <div class="tl-title">Testing & QA</div>
+      <div class="tl-desc">Functional testing semua fitur, responsive testing, SEO audit, performance testing (Lighthouse), security scan, UAT bersama stakeholder dan tim redaksi.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Minggu 15–16</div>
+      <div class="tl-title">Soft Launch & Stabilisasi</div>
+      <div class="tl-desc">Deploy ke production, onboarding tim redaksi, monitoring intensif, bug fixing pasca launch, konten seeding awal.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Bulan 5–8</div>
+      <div class="tl-title">Post-Launch Iteration (Fase 2)</div>
+      <div class="tl-desc">Dark mode, komentar, Meilisearch, newsletter digest, fitur berdasarkan feedback pengguna nyata, optimasi berdasarkan data analytics.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 30 QA & ACCEPTANCE CRITERIA -->
+<section id="s30" class="section">
+  <div class="section-number"><span>30</span></div>
+  <h1>QA and Acceptance Criteria</h1>
+
+  <h2>Area Testing</h2>
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Functional Testing</div>
+      <div class="card-desc">Setiap fitur berjalan sesuai spesifikasi. Semua workflow editorial dapat dijalani end-to-end tanpa error.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Responsive Testing</div>
+      <div class="card-desc">Tampilan dan fungsi benar di mobile (360px, 390px), tablet (768px), desktop (1280px, 1440px).</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Performance Testing</div>
+      <div class="card-desc">Lighthouse score &gt; 85 untuk Performance, SEO, dan Accessibility. LCP &lt; 2.5 detik.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">SEO Testing</div>
+      <div class="card-desc">Meta tag, OG tag, schema markup, sitemap, robots.txt semuanya valid. Validasi via Google Rich Results Test.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Security Testing</div>
+      <div class="card-desc">SQL injection, XSS, dan CSRF dicoba dan tidak berhasil. RBAC berfungsi sesuai matriks role.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">UAT (User Acceptance)</div>
+      <div class="card-desc">Tim redaksi dapat menjalani semua workflow CMS tanpa bantuan teknis. Pembaca bisa baca dan share artikel tanpa hambatan.</div>
+    </div>
+  </div>
+
+  <h2>Acceptance Criteria Penting</h2>
+  <ul>
+    <li>✅ Artikel yang dipublish dari CMS muncul di portal publik dalam waktu &lt; 60 detik (ISR revalidation)</li>
+    <li>✅ Slug yang sama tidak bisa digunakan untuk dua artikel berbeda</li>
+    <li>✅ Author tidak bisa mengakses artikel milik penulis lain di CMS</li>
+    <li>✅ Artikel scheduled tayang otomatis pada waktu yang ditentukan (toleransi ±1 menit)</li>
+    <li>✅ Upload gambar berhasil dan muncul di media library dalam &lt; 5 detik</li>
+    <li>✅ Pencarian menampilkan hasil yang relevan dan hanya artikel published</li>
+    <li>✅ Form newsletter menolak email duplikat dengan pesan error yang jelas</li>
+    <li>✅ Halaman artikel mendapatkan schema markup yang valid per Google Rich Results Test</li>
+    <li>✅ CMS tidak bisa diakses oleh user yang tidak ter-autentikasi (redirect ke login)</li>
+  </ul>
+</section>
+
+<!-- 31 DEPLOYMENT -->
+<section id="s31" class="section section-dark">
+  <div class="section-number"><span>31</span></div>
+  <h1>Deployment and Environment</h1>
+
+  <h2>Environment Setup</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Environment</th><th>Tujuan</th><th>Data</th><th>Akses</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Development</strong></td><td>Development lokal tim</td><td>Seed data dummy</td><td>Tim developer</td></tr>
+        <tr><td><strong>Staging</strong></td><td>Testing & UAT sebelum release</td><td>Copy sanitized dari production</td><td>Tim internal</td></tr>
+        <tr><td><strong>Production</strong></td><td>Live untuk pengguna nyata</td><td>Data real</td><td>Public (portal) + Tim (CMS)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Infrastruktur Rekomendasi (Production)</h2>
+  <ul>
+    <li><strong>Frontend (Next.js):</strong> Vercel (recommended) atau self-hosted Docker di VPS</li>
+    <li><strong>Backend (NestJS):</strong> Railway, Render, atau Docker di VPS (DigitalOcean, Hetzner)</li>
+    <li><strong>Database (PostgreSQL):</strong> Supabase, Railway, atau managed PostgreSQL</li>
+    <li><strong>File Storage:</strong> Cloudflare R2 atau AWS S3</li>
+    <li><strong>CDN:</strong> Cloudflare (gratis, sangat direkomendasikan untuk portal berita)</li>
+  </ul>
+
+  <h2>Database Migration</h2>
+  <p>Semua perubahan schema menggunakan TypeORM Migration. Migration di-run secara manual atau melalui CI/CD pipeline saat deploy. Tidak ada perubahan schema manual langsung ke database production.</p>
+
+  <h2>Environment Variables</h2>
+  <pre>DATABASE_URL=postgresql://...
+JWT_SECRET=...
+JWT_REFRESH_SECRET=...
+CLOUDFLARE_R2_BUCKET=...
+CLOUDFLARE_R2_ENDPOINT=...
+SMTP_HOST=...
+SMTP_USER=...
+SMTP_PASS=...
+HCAPTCHA_SECRET=...
+SENTRY_DSN=...
+GA_MEASUREMENT_ID=...</pre>
+
+  <h2>CI/CD Pipeline</h2>
+  <ul>
+    <li>Push ke branch <code>develop</code> → trigger test suite → deploy ke Staging</li>
+    <li>Pull Request ke <code>main</code> → review wajib → merge → deploy ke Production</li>
+    <li>Zero-downtime deployment via platform (Vercel automatic, atau rolling update jika VPS)</li>
+    <li>Automated backup database harian + weekly snapshot</li>
+  </ul>
+</section>
+
+<!-- 32 FINAL RECOMMENDATION -->
+<section id="s32" class="section">
+  <div class="section-number"><span>32</span></div>
+  <h1>Final Recommendation</h1>
+  <p class="lead">Stack teknologi yang dipilih untuk Bakung Media adalah pilihan yang sangat solid, modern, dan terbukti untuk membangun portal berita digital skala kecil hingga menengah yang siap berkembang.</p>
+
+  <h2>Mengapa Stack Ini Tepat</h2>
+
+  <h3>Next.js + TypeScript + Tailwind CSS (Frontend)</h3>
+  <p>Next.js adalah pilihan terbaik untuk portal berita karena kemampuan SSR/ISR/SSG yang memungkinkan konten ter-render di server secara optimal — sangat penting untuk SEO dan performa awal. TypeScript memberikan type safety yang mengurangi bug dan mempercepat kolaborasi tim. Tailwind CSS memungkinkan styling yang konsisten dan cepat tanpa overhead CSS yang besar.</p>
+  <p>Fitur <code>App Router</code> di Next.js 14+ mendukung React Server Components secara native — ini berarti halaman artikel bisa di-render sepenuhnya di server tanpa JavaScript yang dikirim ke client, menghasilkan performa luar biasa.</p>
+
+  <h3>NestJS + TypeORM + PostgreSQL (Backend)</h3>
+  <p>NestJS dengan arsitektur modular berbasis decorator memberikan struktur yang sangat rapi dan mudah di-maintain, terutama saat tim berkembang. TypeORM (tanpa Prisma sesuai requirement) memberikan kontrol penuh atas query dan migration dengan dukungan TypeScript yang baik. PostgreSQL adalah database yang battle-tested, mendukung full-text search native, JSONB untuk konten fleksibel, dan sangat reliabel untuk data editorial.</p>
+
+  <h2>Saran Implementasi</h2>
+  <ul>
+    <li><strong>Mulai dari database schema:</strong> Rancang dan migrasi schema sebelum menulis satu baris kode feature. Schema yang baik adalah fondasi segalanya.</li>
+    <li><strong>API-first development:</strong> Bangun dan dokumentasikan API (Swagger) terlebih dahulu, sebelum CMS frontend. Ini memungkinkan frontend dan backend berkembang secara paralel.</li>
+    <li><strong>ISR sebagai strategi default:</strong> Gunakan Incremental Static Regeneration untuk semua halaman portal publik — ini adalah sweet spot antara performa SSG dan freshness SSR.</li>
+    <li><strong>Jangan over-engineer MVP:</strong> Fokus pada core workflow dulu — artikel bisa dibuat, direview, dan dipublish. Fitur lain bisa menyusul.</li>
+    <li><strong>Investasi di SEO dari hari pertama:</strong> Implementasikan semua meta tag, schema markup, dan sitemap sejak artikel pertama tayang. Ini jauh lebih mudah dari awal daripada retrofit kemudian.</li>
+    <li><strong>Onboarding editorial tim:</strong> Sesiapapun sistem CMS-nya, kesuksesan platform sangat bergantung pada seberapa nyaman tim redaksi menggunakannya. Lakukan sesi pelatihan dan kumpulkan feedback awal secara aktif.</li>
+  </ul>
+
+  <div class="callout">
+    <div class="callout-label">✅ Kesimpulan</div>
+    <p>Bakung Media dengan stack Next.js + TypeScript + Tailwind CSS + NestJS + PostgreSQL + TypeORM adalah kombinasi yang ideal: modern, performant, SEO-friendly, aman, dan mudah dikembangkan. Dengan eksekusi yang mengikuti PRD ini, Bakung Media siap menjadi platform media digital yang kompetitif di pasar Indonesia.</p>
+  </div>
+
+  <hr class="rule">
+  <p style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-muted); margin-top: 24px;">
+    Dokumen ini adalah milik tim Bakung Media. Versi 1.0.0 — April 2026.<br>
+    Untuk pertanyaan dan revisi PRD, hubungi Product Manager.
+  </p>
+</section>
+
+</main>
+
+<script>
+  // Scroll progress indicator
+  window.addEventListener('scroll', () => {
+    const main = document.getElementById('main');
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = scrollTop / docHeight;
+    document.getElementById('progress').style.transform = `scaleX(${progress})`;
+  });
+
+  // Active nav highlight
+  const sections = document.querySelectorAll('[id]');
+  const navItems = document.querySelectorAll('.nav-item');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.id;
+        navItems.forEach(item => {
+          item.classList.remove('active');
+          if (item.getAttribute('href') === `#${id}`) {
+            item.classList.add('active');
+          }
+        });
+      }
+    });
+  }, { rootMargin: '-10% 0px -80% 0px', threshold: 0 });
+
+  sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
