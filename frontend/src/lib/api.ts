@@ -70,7 +70,37 @@ export async function fetchApi<T = any>(endpoint: string, options: FetchOptions 
     }
 
     if (response.status === 204) return {} as T;
-    return response.json();
+    
+    const responseData = await response.json();
+    
+    // Automatically rewrite local IPs in URLs to match current backend URL
+    // This permanently fixes broken images when accessing from a different IP
+    // or when the database has hardcoded an old local IP.
+    const serverBaseUrl = baseUrl.replace(/\/api$/, '');
+    
+    const fixUrls = (obj: any): any => {
+      if (!obj) return obj;
+      if (typeof obj === 'string') {
+        // Only replace local development IPs followed by /uploads
+        return obj.replace(
+          /https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+):\d+(?=\/uploads)/g, 
+          serverBaseUrl
+        );
+      }
+      if (Array.isArray(obj)) {
+        return obj.map(fixUrls);
+      }
+      if (typeof obj === 'object') {
+        const newObj: any = {};
+        for (const [key, value] of Object.entries(obj)) {
+          newObj[key] = fixUrls(value);
+        }
+        return newObj;
+      }
+      return obj;
+    };
+    
+    return fixUrls(responseData) as T;
   } catch (err) {
     if (err instanceof ApiError) throw err;
     

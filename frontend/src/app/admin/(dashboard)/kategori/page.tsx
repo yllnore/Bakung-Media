@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Plus, Pencil, Trash2, X, Check, Loader2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Check, Loader2, AlertTriangle } from 'lucide-react';
 import { fetchApi } from '@/lib/api';
 
 interface Category {
@@ -17,6 +17,7 @@ interface Category {
 export default function KategoriPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -31,11 +32,12 @@ export default function KategoriPage() {
   const fetchCategories = useCallback(async () => {
     try {
       setLoading(true);
+      setError(null);
       const data = await fetchApi<Category[]>('/categories');
       setCategories(data);
-    } catch (error: any) {
-      console.error('Failed to fetch categories:', error);
-      showToast(error.message || 'Gagal memuat kategori', 'error');
+    } catch (err: any) {
+      console.error('Failed to fetch categories:', err);
+      setError(err.message || 'Gagal memuat kategori');
     } finally {
       setLoading(false);
     }
@@ -229,6 +231,20 @@ export default function KategoriPage() {
           <div className="flex-1 flex flex-col items-center justify-center py-20">
             <Loader2 className="animate-spin text-accent mb-4" size={32} />
             <p className="text-ink-muted font-mono text-xs uppercase tracking-widest">Memuat data...</p>
+          </div>
+        ) : error ? (
+          <div className="flex-1 flex flex-col items-center justify-center py-20 text-center">
+            <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
+              <AlertTriangle size={24} className="text-red-500" />
+            </div>
+            <h3 className="text-lg font-display font-bold text-ink mb-2">Gagal memuat data</h3>
+            <p className="text-ink-muted text-sm mb-4">{error}</p>
+            <button
+              onClick={fetchCategories}
+              className="px-4 py-2 bg-ink text-white rounded text-sm hover:bg-ink-soft transition-colors"
+            >
+              Coba Lagi
+            </button>
           </div>
         ) : categories.length === 0 ? (
           <div className="py-20 text-center">

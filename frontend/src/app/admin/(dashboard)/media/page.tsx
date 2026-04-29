@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Upload, Trash2, X, Check, Image as ImageIcon, FileText, Loader2, AlertCircle } from 'lucide-react';
+import { Upload, Trash2, X, Check, Image as ImageIcon, FileText, Loader2, AlertCircle, AlertTriangle } from 'lucide-react';
 import { fetchApi } from '@/lib/api';
 
 interface MediaItem {
@@ -18,6 +18,7 @@ interface MediaItem {
 export default function MediaLibraryPage() {
   const [media, setMedia] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
@@ -27,6 +28,7 @@ export default function MediaLibraryPage() {
   const fetchMedia = useCallback(async () => {
     try {
       setLoading(true);
+      setError(null);
       const response = await fetchApi<{ data: any[] }>('/media?limit=100');
       
       const mappedMedia: MediaItem[] = response.data.map(m => ({
@@ -41,9 +43,9 @@ export default function MediaLibraryPage() {
       }));
       
       setMedia(mappedMedia);
-    } catch (error: any) {
-      console.error('Failed to fetch media:', error);
-      showToast(error.message || 'Gagal memuat media', 'error');
+    } catch (err: any) {
+      console.error('Failed to fetch media:', err);
+      setError(err.message || 'Gagal memuat media');
     } finally {
       setLoading(false);
     }
@@ -185,6 +187,20 @@ export default function MediaLibraryPage() {
         <div className="bg-white rounded-lg border border-rule shadow-sm py-20 text-center flex flex-col items-center">
           <Loader2 className="animate-spin text-accent mb-4" size={32} />
           <p className="text-ink-muted font-mono text-xs uppercase tracking-widest">Memuat media...</p>
+        </div>
+      ) : error ? (
+        <div className="bg-white rounded-lg border border-rule shadow-sm py-20 text-center flex flex-col items-center">
+          <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
+            <AlertTriangle size={24} className="text-red-500" />
+          </div>
+          <h3 className="text-lg font-display font-bold text-ink mb-2">Gagal memuat data</h3>
+          <p className="text-ink-muted text-sm mb-4">{error}</p>
+          <button
+            onClick={fetchMedia}
+            className="px-4 py-2 bg-ink text-white rounded text-sm hover:bg-ink-soft transition-colors"
+          >
+            Coba Lagi
+          </button>
         </div>
       ) : filtered.length === 0 ? (
         <div className="bg-white rounded-lg border border-rule shadow-sm py-16 text-center">

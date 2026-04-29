@@ -60,7 +60,7 @@ export default function AuditLogPage() {
         </p>
       </div>
 
-      {/* Filters Overlay (Mock UI) */}
+      {/* Filters Overlay */}
       <div className="bg-white p-4 rounded-lg border border-rule shadow-sm mb-6 flex flex-wrap gap-4 items-center justify-between">
         <div className="flex items-center gap-3 bg-paper-warm/30 px-3 py-1.5 rounded border border-rule/50 w-full sm:w-64">
           <Search size={16} className="text-ink-muted" />

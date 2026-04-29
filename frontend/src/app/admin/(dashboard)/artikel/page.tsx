@@ -5,42 +5,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Search, Filter, Edit2, Eye, Trash2, ImageIcon, ChevronLeft, ChevronRight, AlertTriangle, X, Check, Loader2 } from 'lucide-react';
 import { fetchApi } from '@/lib/api';
-import { PLACEHOLDER_IMAGE, mockArticleImages } from '@/lib/admin-data';
-
-// Mock data fallback when API is unavailable
-const MOCK_ARTICLES_FALLBACK: Article[] = [
-  { id: "1", title: "Menyusuri Lanskap Digital: Era Baru Jurnalisme di Indonesia", slug: "era-baru-jurnalisme", category: { name: "Feature", slug: "feature" }, author: { displayName: "Super Admin" }, status: "published", publishedAt: "2025-04-18T10:00:00Z", featuredImage: mockArticleImages['1'] },
-  { id: "2", title: "Membongkar Mitos Produktivitas di Era Kerja Hybrid", slug: "mitos-produktivitas", category: { name: "Opini", slug: "opini" }, author: { displayName: "Sonia Putri" }, status: "pending_review", publishedAt: "2025-04-17T14:30:00Z", featuredImage: mockArticleImages['2'] },
-  { id: "3", title: "Perkembangan Web Framework 2026", slug: "web-framework-2026", category: { name: "Teknologi", slug: "teknologi" }, author: { displayName: "Reza Pratama" }, status: "draft", publishedAt: "2025-04-16T09:15:00Z", featuredImage: mockArticleImages['3'] },
-  { id: "4", title: "Pemekaran Daerah dan Dinamika Politik Lokal", slug: "pemekaran-daerah", category: { name: "Nasional", slug: "nasional" }, author: { displayName: "Super Admin" }, status: "published", publishedAt: "2025-04-15T16:45:00Z", featuredImage: mockArticleImages['4'] },
-  { id: "5", title: "Kebijakan Fiskal dan Dampaknya terhadap UMKM", slug: "kebijakan-fiskal", category: { name: "Ekonomi", slug: "ekonomi" }, author: { displayName: "Sonia Putri" }, status: "scheduled", publishedAt: "2025-04-20T08:00:00Z", featuredImage: mockArticleImages['5'] },
-  { id: "6", title: "Inovasi AI dalam Dunia Jurnalisme Modern", slug: "inovasi-ai", category: { name: "Teknologi", slug: "teknologi" }, author: { displayName: "Budi Santoso" }, status: "draft", publishedAt: "2025-04-14T11:20:00Z", featuredImage: null },
-  { id: "7", title: "Gaya Hidup Sehat di Masyarakat Urban", slug: "gaya-hidup-urban", category: { name: "Lifestyle", slug: "lifestyle" }, author: { displayName: "Sari Ayu" }, status: "published", publishedAt: "2025-04-13T13:00:00Z", featuredImage: null },
-  { id: "8", title: "Analisis Dampak Ekonomi Global 2025", slug: "ekonomi-global", category: { name: "Ekonomi", slug: "ekonomi" }, author: { displayName: "Reza Pratama" }, status: "pending_review", publishedAt: "2025-04-12T10:45:00Z", featuredImage: null },
-  { id: "9", title: "Perubahan Iklim dan Tantangan Indonesia", slug: "perubahan-iklim", category: { name: "Nasional", slug: "nasional" }, author: { displayName: "Super Admin" }, status: "published", publishedAt: "2025-04-11T15:30:00Z", featuredImage: null },
-  { id: "10", title: "Review: Teknologi Terbaru di CES 2025", slug: "ces-2025", category: { name: "Teknologi", slug: "teknologi" }, author: { displayName: "Budi Santoso" }, status: "draft", publishedAt: "2025-04-10T09:00:00Z", featuredImage: null },
-  { id: "11", title: "Pendidikan di Era Digital", slug: "pendidikan-digital", category: { name: "Opini", slug: "opini" }, author: { displayName: "Sari Ayu" }, status: "published", publishedAt: "2025-04-09T14:00:00Z", featuredImage: null },
-  { id: "12", title: "Wisata Hidden Gems Indonesia", slug: "hidden-gems", category: { name: "Lifestyle", slug: "lifestyle" }, author: { displayName: "Sonia Putri" }, status: "scheduled", publishedAt: "2025-04-22T08:00:00Z", featuredImage: null },
-];
-
-const MOCK_CATEGORIES_FALLBACK = ['Feature', 'Opini', 'Teknologi', 'Nasional', 'Ekonomi', 'Lifestyle'];
-
-// Client-side filtering for fallback data
-function filterMockData(
-  data: Article[],
-  search: string,
-  status: string,
-  category: string
-): Article[] {
-  return data.filter(article => {
-    const matchesSearch = !search || 
-      article.title.toLowerCase().includes(search.toLowerCase()) ||
-      article.author?.displayName?.toLowerCase().includes(search.toLowerCase());
-    const matchesStatus = status === 'ALL' || article.status === status;
-    const matchesCategory = category === 'ALL' || article.category?.name === category;
-    return matchesSearch && matchesStatus && matchesCategory;
-  });
-}
 
 const ITEMS_PER_PAGE = 10;
 
@@ -127,24 +91,12 @@ export default function ArticleList() {
       setArticles(response.data || []);
       setTotalPages(response.totalPages || 1);
       setTotalItems(response.total || 0);
-    } catch (err) {
-      // Manual pagination for mock data
-      const filtered = filterMockData(
-        MOCK_ARTICLES_FALLBACK,
-        searchQuery,
-        statusFilter,
-        categoryFilter
-      );
-      
-      const total = filtered.length;
-      const totalPagesCalc = Math.ceil(total / ITEMS_PER_PAGE);
-      const start = (currentPage - 1) * ITEMS_PER_PAGE;
-      const paginated = filtered.slice(start, start + ITEMS_PER_PAGE);
-      
-      setArticles(paginated);
-      setTotalPages(totalPagesCalc);
-      setTotalItems(total);
-      setError(null);
+    } catch (err: any) {
+      console.error('Failed to fetch articles:', err);
+      setArticles([]);
+      setTotalPages(1);
+      setTotalItems(0);
+      setError(err.message || 'Gagal menghubungi server untuk memuat artikel.');
     } finally {
       setLoading(false);
     }
@@ -158,9 +110,9 @@ export default function ArticleList() {
         setCategories(response.map((c: any) => ({ name: c.name, slug: c.slug })));
       }
     } catch (err) {
-      console.warn('Failed to fetch categories:', err);
-      // Fallback to mock categories
-      setCategories(MOCK_CATEGORIES_FALLBACK.map(name => ({ name, slug: name.toLowerCase() })));
+      console.error('Failed to fetch categories:', err);
+      // We don't block the page if categories fail, but filter drop-down will be empty
+      setCategories([]);
     }
   }, []);
 

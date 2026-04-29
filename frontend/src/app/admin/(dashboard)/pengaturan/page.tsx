@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Check, Loader2, AlertCircle } from 'lucide-react';
+import { Check, Loader2, AlertCircle, AlertTriangle } from 'lucide-react';
 import { fetchApi } from '@/lib/api';
 import type { SiteSettings } from '@/lib/admin-data';
 
@@ -9,11 +9,13 @@ export default function PengaturanPage() {
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const fetchSettings = useCallback(async () => {
     try {
       setLoading(true);
+      setError(null);
       const data = await fetchApi('/settings');
       // Map flat object to SiteSettings interface with defaults
       setSettings({
@@ -28,9 +30,9 @@ export default function PengaturanPage() {
         seoTitle: data.seoTitle || 'Bakung Media',
         seoDescription: data.seoDescription || '',
       });
-    } catch (error: any) {
-      console.error('Failed to fetch settings:', error);
-      showToast('Gagal memuat pengaturan', 'error');
+    } catch (err: any) {
+      console.error('Failed to fetch settings:', err);
+      setError(err.message || 'Gagal memuat pengaturan');
     } finally {
       setLoading(false);
     }
@@ -77,7 +79,23 @@ export default function PengaturanPage() {
     );
   }
 
-  if (!settings) return null;
+  if (error || !settings) {
+    return (
+      <div className="py-20 flex flex-col items-center justify-center text-center">
+        <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
+          <AlertTriangle size={24} className="text-red-500" />
+        </div>
+        <h3 className="text-lg font-display font-bold text-ink mb-2">Gagal memuat data</h3>
+        <p className="text-ink-muted text-sm max-w-md mx-auto mb-4">{error || 'Data pengaturan tidak tersedia'}</p>
+        <button
+          onClick={fetchSettings}
+          className="px-4 py-2 bg-ink text-white rounded text-sm hover:bg-ink-soft transition-colors"
+        >
+          Coba Lagi
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="py-2">

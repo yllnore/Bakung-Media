@@ -31,7 +31,19 @@ export class MediaService {
       skip: (page - 1) * limit,
       take: limit,
     });
-    return { data, total, page, limit };
+    
+    // Fix URLs dynamically to match current APP_URL
+    const fixedData = data.map(item => this.fixUrl(item));
+    
+    return { data: fixedData, total, page, limit };
+  }
+
+  private fixUrl(media: Media): Media {
+    if (media.url && (media.url.includes('localhost') || media.url.includes('192.168.') || media.url.includes('10.'))) {
+      const filename = media.url.split('/').pop();
+      media.url = `${this.baseUrl}/uploads/${filename}`;
+    }
+    return media;
   }
 
   async upload(file: Express.Multer.File, user: User): Promise<Media> {

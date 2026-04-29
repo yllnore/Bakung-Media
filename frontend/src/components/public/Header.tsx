@@ -17,8 +17,8 @@ const topCategories = [
   { name: 'DAERAH', slug: '/daerah' },
   { name: 'EKONOMI', slug: '/ekonomi' },
   { name: 'TEKNOLOGI', slug: '/teknologi' },
+  { name: 'LIFESTYLE', slug: '/lifestyle' },
   { name: 'OPINI', slug: '/opini' },
-  { name: 'FEATURE', slug: '/feature' },
 ];
 
 const overlayMainMenu: MenuItem[] = [
@@ -27,8 +27,8 @@ const overlayMainMenu: MenuItem[] = [
   { label: 'Daerah', href: '/daerah' },
   { label: 'Ekonomi', href: '/ekonomi' },
   { label: 'Teknologi', href: '/teknologi' },
+  { label: 'Lifestyle', href: '/lifestyle' },
   { label: 'Opini', href: '/opini' },
-  { label: 'Feature', href: '/feature' },
 ];
 
 const overlayCategoryMenu: MenuItem[] = [
@@ -38,7 +38,6 @@ const overlayCategoryMenu: MenuItem[] = [
   { label: 'Teknologi', href: '/teknologi' },
   { label: 'Lifestyle', href: '/lifestyle' },
   { label: 'Opini', href: '/opini' },
-  { label: 'Feature', href: '/feature' },
 ];
 
 const overlayCompanyMenu: MenuItem[] = [

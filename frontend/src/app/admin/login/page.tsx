@@ -13,12 +13,24 @@ function LoginContent() {
   const [error, setError] = useState(searchParams.get('error') || '');
 
   useEffect(() => {
-    const accessToken = searchParams.get('accessToken');
+    const accessToken = searchParams.get('accessToken') || localStorage.getItem('access_token');
     const refreshToken = searchParams.get('refreshToken');
+    
     if (accessToken) {
-      localStorage.setItem('access_token', accessToken);
+      if (searchParams.get('accessToken')) {
+        localStorage.setItem('access_token', accessToken);
+      }
       if (refreshToken) localStorage.setItem('refresh_token', refreshToken);
-      router.push('/admin/dashboard');
+      
+      // Verifikasi token yang ada sebelum auto-redirect
+      fetchApi('/auth/me', { token: accessToken })
+        .then(() => {
+          router.push(searchParams.get('redirect') || '/admin/dashboard');
+        })
+        .catch(() => {
+          // Token invalid
+          localStorage.removeItem('access_token');
+        });
     }
   }, [searchParams, router]);
 
@@ -37,13 +49,8 @@ function LoginContent() {
       localStorage.setItem('access_token', res.accessToken || res.access_token);
       router.push(redirectUrl);
     } catch (err: any) {
-      console.warn("API Login Gagal. Menggunakan fallback bypass:", err);
-      if (email === 'redaksi@bakungmedia.id') {
-        localStorage.setItem('access_token', 'mock_token_123');
-        router.push(redirectUrl);
-      } else {
-         setError(err.message || 'Kredensial tidak valid (Gunakan: redaksi@bakungmedia.id)');
-      }
+      console.warn("API Login Gagal:", err);
+      setError(err.message || 'Kredensial tidak valid');
     } finally {
       setLoading(false);
     }

@@ -1,8 +1,28 @@
 'use client';
 
-import React, { useLayoutEffect, useState } from 'react';
+import React, { useEffect, useState, createContext, useContext } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { fetchApi } from '@/lib/api';
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  displayName: string;
+  role: string;
+}
+
+interface AdminAuthContextType {
+  user: AdminUser | null;
+  logout: () => void;
+}
+
+const AdminAuthContext = createContext<AdminAuthContextType>({
+  user: null,
+  logout: () => {},
+});
+
+export const useAdminAuth = () => useContext(AdminAuthContext);
 
 const sidebarItems = [
   { section: 'Konten', items: [
@@ -25,21 +45,60 @@ export default function AdminLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [authorized, setAuthorized] = useState(false);
+  const [user, setUser] = useState<AdminUser | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  useLayoutEffect(() => {
-    const token = localStorage.getItem('access_token');
-    if (!token) {
-      const redirectUrl = `/admin/login?redirect=${encodeURIComponent(pathname)}`;
-      router.push(redirectUrl);
-    } else {
-      setAuthorized(true);
-    }
+  useEffect(() => {
+    let isMounted = true;
+    
+    const verifySession = async () => {
+      const token = localStorage.getItem('access_token');
+      if (!token) {
+        if (isMounted) {
+          router.push(`/admin/login?redirect=${encodeURIComponent(pathname)}`);
+        }
+        return;
+      }
+
+      try {
+        const userData = await fetchApi<AdminUser>('/auth/profile');
+        if (isMounted) {
+          setUser(userData);
+          // Simpan ke localStorage agar bisa diakses cepat oleh form artikel (sync opsional)
+          localStorage.setItem('admin_user', JSON.stringify(userData));
+        }
+      } catch (error) {
+        console.error('Session validation failed:', error);
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('admin_user');
+        if (isMounted) {
+          router.push(`/admin/login?error=${encodeURIComponent('Sesi Anda telah berakhir. Silakan login kembali.')}`);
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    verifySession();
+    
+    return () => {
+      isMounted = false;
+    };
   }, [pathname, router]);
 
-  if (!authorized) {
+  const logout = () => {
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('admin_user');
+    setUser(null);
+    router.push('/admin/login');
+  };
+
+  if (loading || !user) {
     return (
-      <div className="min-h-screen bg-sidebar-bg flex items-center justify-center font-mono text-sidebar-muted uppercase tracking-widest">
+      <div className="min-h-screen bg-sidebar-bg flex flex-col items-center justify-center font-mono text-sidebar-muted uppercase tracking-widest gap-4">
+        <div className="animate-spin w-8 h-8 border-2 border-sidebar-accent border-t-transparent rounded-full"></div>
         Verifying Session...
       </div>
     );
@@ -56,8 +115,9 @@ export default function AdminLayout({
   };
 
   return (
-    <div className="min-h-screen bg-sidebar-bg flex font-sans text-sidebar-text">
-      {/* Sidebar */}
+    <AdminAuthContext.Provider value={{ user, logout }}>
+      <div className="min-h-screen bg-sidebar-bg flex font-sans text-sidebar-text">
+        {/* Sidebar */}
       <aside className="w-64 flex-shrink-0 border-r border-sidebar-hover h-screen sticky top-0 flex flex-col">
         <div className="p-6 border-b border-sidebar-hover flex-shrink-0">
           <Link href="/admin/dashboard" className="font-display font-black text-2xl text-white tracking-tighter block">
@@ -98,13 +158,21 @@ export default function AdminLayout({
         </nav>
 
         <div className="p-6 border-t border-sidebar-hover flex-shrink-0">
-          <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 rounded-full bg-sidebar-hover flex items-center justify-center text-xs font-mono text-white">EA</div>
+          <div className="flex items-center space-x-3 mb-4">
+            <div className="w-8 h-8 rounded-full bg-sidebar-hover flex items-center justify-center text-xs font-mono text-white uppercase">
+              {user.displayName.substring(0, 2)}
+            </div>
             <div className="overflow-hidden">
-              <div className="text-sm text-white truncate">Editor Admin</div>
-              <div className="text-xs text-sidebar-muted font-mono truncate">Role: Admin</div>
+              <div className="text-sm text-white truncate font-medium">{user.displayName}</div>
+              <div className="text-xs text-sidebar-muted font-mono truncate capitalize">Role: {user.role.replace('_', ' ')}</div>
             </div>
           </div>
+          <button 
+            onClick={logout}
+            className="w-full py-2 px-3 flex items-center justify-center gap-2 text-xs font-mono tracking-widest uppercase text-sidebar-muted hover:text-white border border-sidebar-hover hover:border-sidebar-accent rounded transition-colors"
+          >
+            Logout
+          </button>
         </div>
       </aside>
 
@@ -132,6 +200,7 @@ export default function AdminLayout({
           </div>
         </main>
       </div>
-    </div>
+      </div>
+    </AdminAuthContext.Provider>
   );
 }

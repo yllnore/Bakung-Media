@@ -1,7 +1,13 @@
 import Link from "next/link";
+import type { Metadata } from 'next';
 import { ArrowRight, Clock, MapPin, Eye } from "lucide-react";
 import { fetchApi } from "@/lib/api";
 import ArticleImage from "@/components/public/ArticleImage";
+
+export const metadata: Metadata = {
+  title: "Bakung Media | Berita Terkini dan Terpercaya",
+  description: "Portal berita digital yang menyajikan informasi mendalam, akurat, dan terpercaya.",
+};
 
 async function getLatestArticles(limit: number = 7) {
   try {

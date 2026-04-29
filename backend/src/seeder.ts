@@ -5,6 +5,9 @@ import { UserRole } from './modules/users/entities/user.entity';
 import { CategoriesService } from './modules/categories/categories.service';
 import { ArticlesService } from './modules/articles/articles.service';
 import { ArticleStatus } from './modules/articles/entities/article.entity';
+import { Media } from './modules/media/entities/media.entity';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 
 async function bootstrap() {
   const app = await NestFactory.createApplicationContext(AppModule);
@@ -58,13 +61,49 @@ async function bootstrap() {
     // Refresh categories 
     const allCategories = await categoriesService.findAll();
 
-    // 3. Create Sample Articles
+    // 3. Create Sample Media
+    const mediaRepo = app.get<Repository<Media>>(getRepositoryToken(Media));
+    const mediaItems = [];
+    const mediaData = [
+      {
+        filename: 'featured-1.jpg',
+        originalName: 'featured-1.jpg',
+        mimeType: 'image/jpeg',
+        size: 1024,
+        path: 'remote',
+        url: 'https://picsum.photos/seed/bakung1/1200/800',
+        altText: 'Lanskap Digital',
+      },
+      {
+        filename: 'featured-2.jpg',
+        originalName: 'featured-2.jpg',
+        mimeType: 'image/jpeg',
+        size: 1024,
+        path: 'remote',
+        url: 'https://picsum.photos/seed/bakung2/1200/800',
+        altText: 'Hybrid Work',
+      }
+    ];
+
+    for (const m of mediaData) {
+      const existing = await mediaRepo.findOne({ where: { filename: m.filename } });
+      if (existing) {
+        mediaItems.push(existing);
+      } else {
+        const saved = await mediaRepo.save(mediaRepo.create(m));
+        mediaItems.push(saved);
+        console.log(`✅ Media created: ${m.filename}`);
+      }
+    }
+
+    // 4. Create Sample Articles
     const sampleArticle1 = {
       title: 'Menyusuri Lanskap Digital: Era Baru Jurnalisme di Indonesia',
       content: '<p>Fenomena ini tidak datang secara tiba-tiba. Tanda-tandanya sudah terlihat sejak beberapa kuartal terakhir ketika algoritma lebih memihak pada konten visual singkat.</p><p>Menurut laporan dari berbagai lembaga riset terkemuka, pergeseran pola konsumsi informasi masyarakat secara radikal mengubah bagaimana produsen berita dan publik berinteraksi.</p>',
       excerpt: 'Bagaimana media masa kini beradaptasi dengan disrupsi teknologi dan algoritma media sosial.',
       categoryId: allCategories.find(c => c.name === 'Feature')?.id,
       authorId: adminUser!.id,
+      featuredImageId: mediaItems[0]?.id,
       publishedAt: new Date().toISOString(),
       status: ArticleStatus.PUBLISHED,
     };
@@ -75,6 +114,7 @@ async function bootstrap() {
       excerpt: 'Banyak yang beranggapan hybrid merusak budaya perusahaan. Betulkah?',
       categoryId: allCategories.find(c => c.name === 'Opini')?.id,
       authorId: adminUser!.id,
+      featuredImageId: mediaItems[1]?.id,
       publishedAt: new Date().toISOString(),
       status: ArticleStatus.PUBLISHED,
     };

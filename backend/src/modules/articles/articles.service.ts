@@ -76,7 +76,21 @@ export class ArticlesService {
       .take(limit);
 
     const [data, total] = await qb.getManyAndCount();
+    
+    // Fix image URLs dynamically
+    data.forEach(article => this.fixImageUrl(article));
+    
     return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
+  }
+
+  private fixImageUrl(article: Article) {
+    if (article.featuredImage && article.featuredImage.url) {
+      const baseUrl = process.env.APP_URL || 'http://localhost:3001';
+      if (article.featuredImage.url.includes('localhost') || article.featuredImage.url.includes('192.168.') || article.featuredImage.url.includes('10.')) {
+        const filename = article.featuredImage.url.split('/').pop();
+        article.featuredImage.url = `${baseUrl}/uploads/${filename}`;
+      }
+    }
   }
 
   async findPublished(query: { categoryId?: string; categorySlug?: string; page?: number; limit?: number; sortBy?: 'newest' | 'popular' }) {
@@ -104,6 +118,7 @@ export class ArticlesService {
       throw new NotFoundException('Artikel ini sudah kadaluarsa');
     }
 
+    this.fixImageUrl(article);
     return article;
   }
 
@@ -113,6 +128,7 @@ export class ArticlesService {
       relations: ['author', 'category', 'tags', 'featuredImage', 'seo'],
     });
     if (!article) throw new NotFoundException('Artikel tidak ditemukan');
+    this.fixImageUrl(article);
     return article;
   }
 

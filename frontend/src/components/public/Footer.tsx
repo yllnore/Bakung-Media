@@ -1,8 +1,9 @@
 import React from 'react';
 import Link from 'next/link';
+import { AtSign, Globe, X as XIcon } from 'lucide-react';
 
 export default function Footer() {
-  const categories = ['Nasional', 'Daerah', 'Ekonomi', 'Teknologi', 'Opini', 'Feature'];
+  const categories = ['Nasional', 'Daerah', 'Ekonomi', 'Teknologi', 'Lifestyle', 'Opini'];
   const info = ['Tentang Kami', 'Kontak', 'Kebijakan Privasi', 'Disclaimer', 'Pedoman Media Siber'];
 
   return (
@@ -18,10 +19,15 @@ export default function Footer() {
               Portal berita digital & CMS internal redaksi. Menghadirkan jurnalisme yang jernih, terbuka, dan elegan setiap hari.
             </p>
             <div className="flex space-x-4">
-              {/* placeholder social icons */}
-              <div className="w-8 h-8 rounded-full bg-sidebar-hover flex items-center justify-center text-sidebar-muted hover:text-white hover:bg-sidebar-accent transition-colors cursor-pointer">X</div>
-              <div className="w-8 h-8 rounded-full bg-sidebar-hover flex items-center justify-center text-sidebar-muted hover:text-white hover:bg-sidebar-accent transition-colors cursor-pointer">F</div>
-              <div className="w-8 h-8 rounded-full bg-sidebar-hover flex items-center justify-center text-sidebar-muted hover:text-white hover:bg-sidebar-accent transition-colors cursor-pointer">IG</div>
+              <Link href="#" className="w-8 h-8 rounded-full bg-sidebar-hover flex items-center justify-center text-sidebar-muted hover:text-white hover:bg-sidebar-accent transition-colors cursor-pointer" aria-label="X / Twitter">
+                <XIcon size={16} />
+              </Link>
+              <Link href="#" className="w-8 h-8 rounded-full bg-sidebar-hover flex items-center justify-center text-sidebar-muted hover:text-white hover:bg-sidebar-accent transition-colors cursor-pointer" aria-label="Facebook">
+                <Globe size={16} />
+              </Link>
+              <Link href="#" className="w-8 h-8 rounded-full bg-sidebar-hover flex items-center justify-center text-sidebar-muted hover:text-white hover:bg-sidebar-accent transition-colors cursor-pointer" aria-label="Instagram">
+                <AtSign size={16} />
+              </Link>
             </div>
           </div>
 

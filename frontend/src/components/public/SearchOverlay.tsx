@@ -13,64 +13,7 @@ type Article = {
   publishedAt: string;
 };
 
-const mockArticles: Article[] = [
-  {
-    id: '1',
-    title: 'Menyusuri Lanskap Digital: Era Baru Jurnalisme di Indonesia',
-    slug: 'era-baru-jurnalisme',
-    category: { name: 'Feature', slug: 'feature' },
-    publishedAt: new Date().toISOString(),
-  },
-  {
-    id: '2',
-    title: 'Membongkar Mitos Produktivitas di Era Kerja Hybrid',
-    slug: 'mitos-produktivitas',
-    category: { name: 'Opini', slug: 'opini' },
-    publishedAt: new Date().toISOString(),
-  },
-  {
-    id: '3',
-    title: 'Inovasi AI: Ancaman atau Kesempatan Emas bagi Kreator Konten?',
-    slug: 'inovasi-ai-ancaman',
-    category: { name: 'Teknologi', slug: 'teknologi' },
-    publishedAt: new Date().toISOString(),
-  },
-  {
-    id: '4',
-    title: 'Pemekaran Daerah dan Dinamika Politik Lokal',
-    slug: 'pemekaran-daerah',
-    category: { name: 'Nasional', slug: 'nasional' },
-    publishedAt: new Date().toISOString(),
-  },
-  {
-    id: '5',
-    title: 'Tren Ekonomi Digital di Kalimantan Timur',
-    slug: 'ekonomi-digital-kaltim',
-    category: { name: 'Ekonomi', slug: 'ekonomi' },
-    publishedAt: new Date().toISOString(),
-  },
-  {
-    id: '6',
-    title: 'Kebijakan Fiskal dan Dampaknya terhadap UMKM',
-    slug: 'kebijakan-fiskal-umkm',
-    category: { name: 'Ekonomi', slug: 'ekonomi' },
-    publishedAt: new Date().toISOString(),
-  },
-  {
-    id: '7',
-    title: 'Lifestyle Minimalis: Hidup Lebih dengan Lebih Sedikit',
-    slug: 'lifestyle-minimalis',
-    category: { name: 'Lifestyle', slug: 'lifestyle' },
-    publishedAt: new Date().toISOString(),
-  },
-  {
-    id: '8',
-    title: 'Potensi Wisata Daerah yang Belum Ter eksplorasi',
-    slug: 'potensi-wisata-daerah',
-    category: { name: 'Daerah', slug: 'daerah' },
-    publishedAt: new Date().toISOString(),
-  },
-];
+import { fetchApi } from '@/lib/api';
 
 interface SearchOverlayProps {
   isOpen: boolean;
@@ -79,21 +22,15 @@ interface SearchOverlayProps {
 
 export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
   const [query, setQuery] = useState('');
+  const [results, setResults] = useState<Article[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  const results = useMemo(() => {
-    if (!query.trim()) return [];
-    const q = query.toLowerCase();
-    return mockArticles.filter(
-      (a) =>
-        a.title.toLowerCase().includes(q) ||
-        a.category?.name.toLowerCase().includes(q)
-    );
-  }, [query]);
+  const debounceTimer = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       setQuery('');
+      setResults([]);
       setTimeout(() => inputRef.current?.focus(), 100);
     }
   }, [isOpen]);
@@ -106,6 +43,32 @@ export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
+
+  useEffect(() => {
+    if (!query.trim()) {
+      setResults([]);
+      return;
+    }
+
+    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+
+    debounceTimer.current = setTimeout(async () => {
+      setIsLoading(true);
+      try {
+        const res = await fetchApi(`/articles?search=${encodeURIComponent(query)}&limit=10`);
+        setResults(res.data || []);
+      } catch (err) {
+        console.error("Search error", err);
+        setResults([]);
+      } finally {
+        setIsLoading(false);
+      }
+    }, 500);
+
+    return () => {
+      if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    }
+  }, [query]);
 
   return (
     <AnimatePresence>
@@ -163,15 +126,22 @@ export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
                   </p>
                 )}
 
+                {/* Loading state */}
+                {isLoading && query.trim() !== '' && (
+                  <div className="py-8 flex justify-center">
+                    <div className="w-6 h-6 border-2 border-[var(--color-ink-muted)] border-t-[var(--color-accent)] rounded-full animate-spin" />
+                  </div>
+                )}
+
                 {/* No results */}
-                {query.trim() !== '' && results.length === 0 && (
+                {!isLoading && query.trim() !== '' && results.length === 0 && (
                   <p className="text-[var(--color-ink-muted)] text-sm py-4 text-center">
                     Tidak ada hasil yang ditemukan.
                   </p>
                 )}
 
                 {/* Results list */}
-                {results.length > 0 && (
+                {!isLoading && results.length > 0 && (
                   <ul className="space-y-1">
                     {results.map((article) => (
                       <li key={article.id}>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Plus, Pencil, Trash2, X, Check, UserCheck, UserX, Loader2, Key } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Check, UserCheck, UserX, Loader2, Key, AlertTriangle } from 'lucide-react';
 import { fetchApi } from '@/lib/api';
 
 interface User {
@@ -16,6 +16,7 @@ interface User {
 export default function PenggunaPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -50,6 +51,7 @@ export default function PenggunaPage() {
   const fetchUsers = useCallback(async () => {
     try {
       setLoading(true);
+      setError(null);
       const response = await fetchApi('/users');
       const mapped: User[] = response.map((u: any) => ({
         id: u.id,
@@ -60,9 +62,9 @@ export default function PenggunaPage() {
         createdAt: u.createdAt,
       }));
       setUsers(mapped);
-    } catch (error: any) {
-      console.error('Failed to fetch users:', error);
-      showToast(error.message || 'Gagal memuat daftar pengguna', 'error');
+    } catch (err: any) {
+      console.error('Failed to fetch users:', err);
+      setError(err.message || 'Gagal memuat daftar pengguna');
     } finally {
       setLoading(false);
     }
@@ -299,6 +301,20 @@ export default function PenggunaPage() {
           <div className="flex-1 flex flex-col items-center justify-center py-20">
             <Loader2 className="animate-spin text-accent mb-4" size={32} />
             <p className="text-ink-muted font-mono text-xs uppercase tracking-widest">Memuat pengguna...</p>
+          </div>
+        ) : error ? (
+          <div className="flex-1 flex flex-col items-center justify-center py-20 text-center">
+            <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
+              <AlertTriangle size={24} className="text-red-500" />
+            </div>
+            <h3 className="text-lg font-display font-bold text-ink mb-2">Gagal memuat data</h3>
+            <p className="text-ink-muted text-sm mb-4">{error}</p>
+            <button
+              onClick={fetchUsers}
+              className="px-4 py-2 bg-ink text-white rounded text-sm hover:bg-ink-soft transition-colors"
+            >
+              Coba Lagi
+            </button>
           </div>
         ) : users.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center py-16">

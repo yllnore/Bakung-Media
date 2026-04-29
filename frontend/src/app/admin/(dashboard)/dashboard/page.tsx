@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Plus, Upload, FolderPlus, FileText, Clock, CheckCircle, AlertCircle, Calendar, ImageIcon, Loader2 } from 'lucide-react';
 import { fetchApi } from '@/lib/api';
 import { formatAction, timeAgo } from '@/lib/admin-data';
+import { useAdminAuth } from '../layout';
 
 // Client-only time component to prevent hydration mismatch
 function ClientTime({ date }: { date: string }) {
@@ -18,6 +19,7 @@ function ClientTime({ date }: { date: string }) {
 }
 
 export default function AdminDashboard() {
+  const { user } = useAdminAuth();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -93,7 +95,7 @@ export default function AdminDashboard() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-display font-bold text-ink">Dashboard Overview</h1>
-          <p className="text-sm font-sans text-ink-soft mt-1">Selamat datang kembali, Editor. Berikut ringkasan redaksi hari ini.</p>
+          <p className="text-sm font-sans text-ink-soft mt-1">Selamat datang kembali, <span className="font-bold text-ink">{user?.displayName || 'Sistem'}</span>. Berikut ringkasan redaksi hari ini.</p>
         </div>
         <Link href="/admin/artikel/baru" className="px-4 py-2 bg-accent hover:bg-accent-light text-white rounded font-mono text-sm tracking-wide uppercase transition-colors shadow-sm">
           Tulis Artikel

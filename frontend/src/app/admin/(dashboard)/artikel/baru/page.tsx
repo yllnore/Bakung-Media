@@ -4,7 +4,10 @@ import React, { useState, useRef, useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { X, Upload, ImageIcon, Check, Loader2, AlertCircle } from 'lucide-react';
+import DOMPurify from 'isomorphic-dompurify';
 import { fetchApi, ApiError } from '@/lib/api';
+import { useAdminAuth } from '../../layout';
+import RichTextEditor from '@/components/admin/RichTextEditor';
 
 // Helper to convert time string (HH:MM:SS or MM:SS) to seconds
 const timeToSeconds = (timeStr: string): number => {
@@ -56,6 +59,7 @@ const STATUS_DISPLAY: Record<ArticleStatus, string> = {
 
 export default function ArticleEditor() {
   const router = useRouter();
+  const { user: currentUser } = useAdminAuth();
   
   // Article state
   const [title, setTitle] = useState('');
@@ -79,7 +83,6 @@ export default function ArticleEditor() {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const contentRef = useRef<HTMLTextAreaElement>(null);
 
   // Data state
   const [categories, setCategories] = useState<Category[]>([]);
@@ -93,6 +96,15 @@ export default function ArticleEditor() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
+  // Autosave state
+  const DRAFT_KEY = 'bakung_draft_new';
+  const [draftStatus, setDraftStatus] = useState<string>('');
+  const [hasDraft, setHasDraft] = useState(false);
+  const [draftData, setDraftData] = useState<any>(null);
+  const isInitialMount = useRef(true);
+  const [isFormDirty, setIsFormDirty] = useState(false);
+  const [isSuccessSave, setIsSuccessSave] = useState(false);
+
   // Toast notification
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
@@ -100,6 +112,97 @@ export default function ArticleEditor() {
     setToast({ message, type });
     setTimeout(() => setToast(null), 3000);
   };
+
+  // Draft recovery check on mount
+  useEffect(() => {
+    const saved = localStorage.getItem(DRAFT_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed.title || parsed.content) {
+          setDraftData(parsed);
+          setHasDraft(true);
+        } else {
+          localStorage.removeItem(DRAFT_KEY);
+        }
+      } catch (e) {
+        localStorage.removeItem(DRAFT_KEY);
+      }
+    }
+  }, []);
+
+  const loadDraft = () => {
+    if (!draftData) return;
+    setTitle(draftData.title || '');
+    setContent(draftData.content || '');
+    setExcerpt(draftData.excerpt || '');
+    if (draftData.slug) setSlug(draftData.slug);
+    if (draftData.categoryId) setCategoryId(draftData.categoryId);
+    if (draftData.status) setStatus(draftData.status);
+    if (draftData.scheduledAt) setScheduledAt(draftData.scheduledAt);
+    if (draftData.expiresAt) setExpiresAt(draftData.expiresAt);
+    if (draftData.videoUrl) setVideoUrl(draftData.videoUrl);
+    if (draftData.videoStartTime) setVideoStartTime(draftData.videoStartTime);
+    if (draftData.selectedTagIds) setSelectedTagIds(draftData.selectedTagIds);
+    if (draftData.authorId) setAuthorId(draftData.authorId);
+    if (draftData.featuredImageId) {
+      setFeaturedImageId(draftData.featuredImageId);
+      setFeaturedImage(draftData.featuredImage || null);
+    }
+    setHasDraft(false);
+    setDraftData(null);
+    showToast('Draft berhasil dipulihkan', 'success');
+  };
+
+  const discardDraft = () => {
+    localStorage.removeItem(DRAFT_KEY);
+    setHasDraft(false);
+    setDraftData(null);
+  };
+
+  // Autosave effect
+  useEffect(() => {
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
+    }
+    
+    if (hasDraft || isSuccessSave) return;
+
+    if (title || content) setIsFormDirty(true);
+
+    const dataToSave = {
+      title, content, excerpt, slug, categoryId, status, 
+      scheduledAt, expiresAt, videoUrl, videoStartTime, 
+      selectedTagIds, authorId, featuredImageId, featuredImage
+    };
+
+    setDraftStatus('Menyimpan draft...');
+    
+    const timeoutId = setTimeout(() => {
+      if (title || content) {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(dataToSave));
+        setDraftStatus('Draft tersimpan');
+        setTimeout(() => setDraftStatus(''), 2000);
+      } else {
+        setDraftStatus('');
+      }
+    }, 1500);
+
+    return () => clearTimeout(timeoutId);
+  }, [title, content, excerpt, slug, categoryId, status, scheduledAt, expiresAt, videoUrl, videoStartTime, selectedTagIds, authorId, featuredImageId, featuredImage, hasDraft, isSuccessSave]);
+
+  // Unsaved changes protection
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isFormDirty && !isSuccessSave) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isFormDirty, isSuccessSave]);
 
   // Fetch categories, tags, and authors on mount
   useEffect(() => {
@@ -121,23 +224,42 @@ export default function ArticleEditor() {
         setAuthors(mappedAuthors);
 
         // Auto-select current user as default author if available
-        // We'll get this from local storage if needed, or leave blank to use backend's default
+        if (currentUser) {
+          // Verify if current user is in the list, or just set it
+          const isUserInList = mappedAuthors.some(a => a.id === currentUser.id);
+          if (isUserInList) {
+            setAuthorId(currentUser.id);
+          } else {
+            // Include current user in the list to allow selection
+            setAuthors([{ 
+              id: currentUser.id, 
+              displayName: currentUser.displayName, 
+              email: currentUser.email 
+            }, ...mappedAuthors]);
+            setAuthorId(currentUser.id);
+          }
+        }
       } catch (err) {
-        console.warn('Failed to fetch initial data:', err);
-        // Fallbacks
-        setCategories([
-          { id: '1', name: 'Berita', slug: 'berita' },
-          { id: '2', name: 'Opini', slug: 'opini' },
-          { id: '3', name: 'Teknologi', slug: 'teknologi' },
-        ]);
+        console.error('Failed to fetch initial data:', err);
+        setCategories([]);
         setTags([]);
-        setAuthors([]);
+        
+        if (currentUser) {
+          setAuthors([{ 
+            id: currentUser.id, 
+            displayName: currentUser.displayName, 
+            email: currentUser.email 
+          }]);
+          setAuthorId(currentUser.id);
+        } else {
+          setAuthors([]);
+        }
       } finally {
         setLoadingData(false);
       }
     };
     fetchData();
-  }, []);
+  }, [currentUser]);
 
   // Generate slug from title
   useEffect(() => {
@@ -268,60 +390,7 @@ export default function ArticleEditor() {
     setTags(prev => [...prev, { id: tempId, name: tagName, slug: tagName.toLowerCase() }]);
   };
 
-  const handleToolbarAction = (action: string) => {
-    if (!contentRef.current) return;
 
-    const textarea = contentRef.current;
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const selectedText = content.substring(start, end);
-    let replacement = '';
-    let cursorOffset = 0;
-
-    switch (action) {
-      case 'B':
-        replacement = `**${selectedText || 'Teks Tebal'}**`;
-        cursorOffset = selectedText ? 0 : 2;
-        break;
-      case 'I':
-        replacement = `*${selectedText || 'Teks Miring'}*`;
-        cursorOffset = selectedText ? 0 : 1;
-        break;
-      case 'U':
-        replacement = `<u>${selectedText || 'Teks Garis Bawah'}</u>`;
-        cursorOffset = selectedText ? 0 : 4;
-        break;
-      case 'H1':
-        replacement = `\n# ${selectedText || 'Judul 1'}\n`;
-        break;
-      case 'H2':
-        replacement = `\n## ${selectedText || 'Judul 2'}\n`;
-        break;
-      case 'Quote':
-        replacement = `\n> ${selectedText || 'Kutipan'}\n`;
-        break;
-      case 'Link':
-        replacement = `[${selectedText || 'Teks Link'}](https://)`;
-        cursorOffset = 11; // Set cursor inside ()
-        break;
-      case 'Image':
-        replacement = `![${selectedText || 'Deskripsi Gambar'}](https://)`;
-        cursorOffset = 11;
-        break;
-      default:
-        return;
-    }
-
-    const newContent = content.substring(0, start) + replacement + content.substring(end);
-    setContent(newContent);
-
-    // Re-focus and set cursor position after state update
-    setTimeout(() => {
-      textarea.focus();
-      const newCursorPos = start + replacement.length - cursorOffset;
-      textarea.setSelectionRange(newCursorPos, newCursorPos);
-    }, 0);
-  };
 
   const validateForm = (): boolean => {
     const errors: Record<string, string> = {};
@@ -374,6 +443,8 @@ export default function ArticleEditor() {
         data: payload,
       });
 
+      setIsSuccessSave(true);
+      localStorage.removeItem(DRAFT_KEY);
       showToast(publishNow ? 'Artikel berhasil dipublikasikan!' : 'Artikel berhasil disimpan!', 'success');
       
       // Redirect to edit page
@@ -418,6 +489,20 @@ export default function ArticleEditor() {
 
   return (
     <div className="py-2 h-[calc(100vh-8rem)] flex flex-col">
+      {/* Draft Recovery Modal */}
+      {hasDraft && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 backdrop-blur-sm">
+          <div className="bg-white p-6 rounded-lg max-w-md w-full shadow-xl">
+            <h3 className="font-display font-bold text-lg text-ink mb-2">Draft Tersimpan Ditemukan</h3>
+            <p className="text-sm text-ink-soft mb-6">Anda memiliki draft artikel baru yang belum disimpan ke server. Apakah Anda ingin melanjutkan draft tersebut atau membuangnya?</p>
+            <div className="flex gap-3 justify-end">
+              <button onClick={discardDraft} className="px-4 py-2 border border-rule text-ink-soft rounded text-sm font-mono uppercase tracking-widest hover:bg-paper-warm transition-colors">Buang Draft</button>
+              <button onClick={loadDraft} className="px-4 py-2 bg-ink text-white rounded text-sm font-mono uppercase tracking-widest hover:bg-ink-soft transition-colors shadow-sm">Lanjutkan Draft</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Toast */}
       {toast && (
         <div className={`fixed top-6 right-6 z-50 px-5 py-3 rounded shadow-lg text-sm font-sans flex items-center gap-2 ${
@@ -436,6 +521,7 @@ export default function ArticleEditor() {
           <h1 className="text-2xl font-display font-bold text-ink">Tulis Artikel Baru</h1>
         </div>
         <div className="flex items-center space-x-3 text-sm font-mono text-ink-muted">
+          {draftStatus && <span className="text-accent text-xs italic">{draftStatus}</span>}
           {loadingData ? (
             <Loader2 size={14} className="animate-spin" />
           ) : (
@@ -507,17 +593,14 @@ export default function ArticleEditor() {
                 <span className="text-[10px] font-mono text-ink-muted uppercase tracking-tighter">HTML Supported</span>
               </div>
             </div>
-            {/* Rich Text Editor Body */}
+            {/* Editor Body */}
             {activeTab === 'editor' ? (
-              <textarea 
-                ref={contentRef}
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                className={`w-full h-full min-h-[500px] resize-none outline-none text-lg font-serif text-ink-soft leading-relaxed placeholder-ink-muted/50 ${
-                  validationErrors.content ? 'border-2 border-red-500 rounded' : ''
-                }`}
-                placeholder="Tulis konten di sini. Anda bisa menggunakan teks biasa atau kode HTML (contoh: <p>paragraf</p>, <strong>teks tebal</strong>, dll)."
-              ></textarea>
+              <div className={validationErrors.content ? 'border-2 border-red-500 rounded' : ''}>
+                <RichTextEditor 
+                  content={content} 
+                  onChange={setContent} 
+                />
+              </div>
             ) : (
               <div className="w-full h-full min-h-[500px] overflow-y-auto">
                 <div 
@@ -529,10 +612,8 @@ export default function ArticleEditor() {
                     prose-img:rounded-lg prose-img:shadow-md"
                   dangerouslySetInnerHTML={{ 
                     __html: content 
-                      ? (/<(p|div|br|h1|h2|h3|h4|blockquote|ul|ol|li|img|u|strong|b|i|em)[\s>]/i.test(content)
-                          ? content 
-                          : content.split(/\n\s*\n/).filter(p => p.trim()).map(p => `<p>${p.replace(/\n/g, '<br />')}</p>`).join(''))
-                      : '<p className="text-ink-muted font-sans italic">Belum ada konten untuk dipratinjau.</p>' 
+                      ? DOMPurify.sanitize(content)
+                      : '<p class="text-ink-muted font-sans italic">Belum ada konten untuk dipratinjau.</p>' 
                   }}
                 />
               </div>

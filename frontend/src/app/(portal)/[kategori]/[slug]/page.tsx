@@ -1,4 +1,5 @@
 import React from 'react';
+import type { Metadata, ResolvingMetadata } from 'next';
 import Link from 'next/link';
 import { Clock, User, ImageIcon } from 'lucide-react';
 import { fetchApi } from '@/lib/api';
@@ -87,6 +88,24 @@ const formatContent = (content: string) => {
     .join('');
 };
 
+export async function generateMetadata(
+  { params }: { params: Promise<{ kategori: string; slug: string }> },
+  parent: ResolvingMetadata
+): Promise<Metadata> {
+  const { slug } = await params;
+  const article = await getArticle(slug);
+  
+  return {
+    title: `${article.seoMeta?.metaTitle || article.title} | Bakung Media`,
+    description: article.seoMeta?.metaDescription || article.excerpt || `Membaca artikel ${article.title} di Bakung Media`,
+    openGraph: {
+      title: article.title,
+      description: article.excerpt || '',
+      images: article.featuredImage ? [article.featuredImage.url] : [],
+    }
+  };
+}
+
 export default async function ArticleDetailPage({
   params,
 }: {
@@ -117,6 +136,12 @@ export default async function ArticleDetailPage({
         <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif font-black text-[var(--color-ink)] mb-6 leading-[1.1] tracking-tight break-words">
           {article.title}
         </h1>
+
+        {article.excerpt && (
+          <p className="text-xl font-serif text-gray-600 mb-8 leading-relaxed">
+            {article.excerpt}
+          </p>
+        )}
 
         <div className="flex items-center space-x-4 text-sm font-mono text-gray-500 mb-6">
           <span className="flex items-center text-[var(--color-accent)]">
