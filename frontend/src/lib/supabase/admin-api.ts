@@ -163,28 +163,41 @@ async function fetchExpiredArticles(limit = 8): Promise<DashboardArticle[]> {
 async function fetchRecentAuditLogs(limit = 10): Promise<DashboardAuditLog[]> {
   const { data, error } = await supabase
     .from('audit_logs')
-    .select(`
-      id, action, entity_type, created_at,
-      user:users(display_name)
-    `)
+    .select('id, action, entity_type, created_at, user_id')
     .order('created_at', { ascending: false })
     .limit(limit);
 
   if (error || !data) {
     if (error?.code !== '42P01') {
-      // Table might not exist — don't log as critical error
-      console.warn('[admin-api] audit_logs query:', error?.message);
+      console.warn('[admin-api] audit_logs query warning:', error?.message);
     }
     return [];
   }
 
-  return data.map((row: any) => ({
-    id: row.id,
-    action: row.action,
-    entityType: row.entity_type,
-    createdAt: row.created_at,
-    user: row.user ? { displayName: row.user.display_name ?? 'Sistem' } : null,
-  }));
+  // Lookup user names
+  const userIds = [...new Set(data.map((l: any) => l.user_id).filter(Boolean))];
+  let userMap: Record<string, { display_name: string }> = {};
+
+  if (userIds.length > 0) {
+    const { data: users } = await supabase
+      .from('users')
+      .select('id, display_name')
+      .in('id', userIds);
+    if (users) {
+      userMap = Object.fromEntries(users.map((u: any) => [u.id, u]));
+    }
+  }
+
+  return data.map((row: any) => {
+    const userData = row.user_id ? userMap[row.user_id] : null;
+    return {
+      id: row.id,
+      action: row.action,
+      entityType: row.entity_type,
+      createdAt: row.created_at,
+      user: userData ? { displayName: userData.display_name ?? 'Sistem' } : null,
+    };
+  });
 }
 
 // ─── Main export ───────────────────────────────────────────────
@@ -1150,7 +1163,9 @@ export interface AuditLogItem {
   action: string;
   entityType: string;
   entityId: string | null;
-  details: Record<string, any> | null;
+  oldValue: any;
+  newValue: any;
+  ipAddress: string | null;
   createdAt: string;
   userId: string | null;
   userDisplayName: string;
@@ -1167,60 +1182,56 @@ export async function getAuditLogs(
   const from = (page - 1) * limit;
   const to = from + limit - 1;
 
-  // Try with user join first
+  // Query audit logs without join to ensure it works even if FK/Join metadata is flaky
   const { data, error, count } = await supabase
     .from('audit_logs')
-    .select(`
-      id, action, entity_type, entity_id, details, created_at, user_id,
-      user:users!audit_logs_user_id_fkey(display_name, role)
-    `, { count: 'exact' })
+    .select('id, action, entity_type, entity_id, old_value, new_value, ip_address, created_at, user_id', { count: 'exact' })
     .order('created_at', { ascending: false })
     .range(from, to);
 
-  if (error) {
-    // If join fails (FK name differs), retry without join
-    if (error.code === 'PGRST200' || error.message.includes('relation')) {
-      const { data: d2, error: e2, count: c2 } = await supabase
-        .from('audit_logs')
-        .select('id, action, entity_type, entity_id, details, created_at, user_id', { count: 'exact' })
-        .order('created_at', { ascending: false })
-        .range(from, to);
-
-      if (e2 || !d2) { console.error('[admin-api] getAuditLogs fallback error:', e2); return empty; }
-      const total = c2 ?? 0;
-      return {
-        data: d2.map((l: any) => ({
-          id: l.id,
-          action: l.action ?? '',
-          entityType: l.entity_type ?? '',
-          entityId: l.entity_id ?? null,
-          details: l.details ?? null,
-          createdAt: l.created_at ?? '',
-          userId: l.user_id ?? null,
-          userDisplayName: 'Sistem',
-          userRole: 'system',
-        })),
-        total,
-        totalPages: Math.ceil(total / limit) || 1,
-      };
-    }
-    console.error('[admin-api] getAuditLogs error:', error);
+  if (error || !data) {
+    console.error('[admin-api] getAuditLogs error:', {
+      message: error?.message,
+      code: error?.code,
+      details: error?.details,
+      hint: error?.hint
+    });
     return empty;
+  }
+
+  // Perform a separate lookup for user names to avoid complex nested join issues
+  const userIds = [...new Set(data.map((l: any) => l.user_id).filter(Boolean))];
+  let userMap: Record<string, { display_name: string; role: string }> = {};
+
+  if (userIds.length > 0) {
+    const { data: users } = await supabase
+      .from('users')
+      .select('id, display_name, role')
+      .in('id', userIds);
+    
+    if (users) {
+      userMap = Object.fromEntries(users.map((u: any) => [u.id, u]));
+    }
   }
 
   const total = count ?? 0;
   return {
-    data: (data ?? []).map((l: any) => ({
-      id: l.id,
-      action: l.action ?? '',
-      entityType: l.entity_type ?? '',
-      entityId: l.entity_id ?? null,
-      details: l.details ?? null,
-      createdAt: l.created_at ?? '',
-      userId: l.user_id ?? null,
-      userDisplayName: l.user?.display_name ?? 'Sistem',
-      userRole: l.user?.role ?? 'system',
-    })),
+    data: data.map((l: any) => {
+      const userData = l.user_id ? userMap[l.user_id] : null;
+      return {
+        id: l.id,
+        action: l.action ?? '',
+        entityType: l.entity_type ?? '',
+        entityId: l.entity_id ?? null,
+        oldValue: l.old_value ?? null,
+        newValue: l.new_value ?? null,
+        ipAddress: l.ip_address ?? null,
+        createdAt: l.created_at ?? '',
+        userId: l.user_id ?? null,
+        userDisplayName: userData?.display_name ?? 'Sistem',
+        userRole: userData?.role ?? 'system',
+      };
+    }),
     total,
     totalPages: Math.ceil(total / limit) || 1,
   };
