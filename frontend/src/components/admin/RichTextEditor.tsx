@@ -45,7 +45,7 @@ export default function RichTextEditor({ content, onChange, className = '' }: Ri
     if (editor && content !== editor.getHTML()) {
       // This check is important to prevent infinite loops when user types
       // Only set content if the external content completely differs from current HTML
-      editor.commands.setContent(content, false);
+      editor.commands.setContent(content, { emitUpdate: false });
     }
   }, [content, editor]);
 

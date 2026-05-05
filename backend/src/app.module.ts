@@ -33,17 +33,30 @@ import { join } from 'path';
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        type: 'postgres',
-        host: config.get('DB_HOST', 'localhost'),
-        port: config.get<number>('DB_PORT', 5432),
-        username: config.get('DB_USERNAME', 'postgres'),
-        password: config.get('DB_PASSWORD', 'postgres'),
-        database: config.get('DB_DATABASE', 'bakung_media'),
-        autoLoadEntities: true,
-        synchronize: config.get('NODE_ENV') !== 'production',
-        logging: config.get('NODE_ENV') === 'development',
-      }),
+      useFactory: (config: ConfigService) => {
+        const isProduction = config.get<string>('NODE_ENV') === 'production';
+        const databaseUrl = config.get<string>('DATABASE_URL');
+
+        const options: any = {
+          type: 'postgres',
+          autoLoadEntities: true,
+          synchronize: !isProduction,
+          logging: config.get<string>('NODE_ENV') === 'development',
+          ssl: isProduction ? { rejectUnauthorized: false } : false,
+        };
+
+        if (databaseUrl) {
+          options.url = databaseUrl;
+        } else {
+          options.host = config.get<string>('DB_HOST', 'localhost');
+          options.port = config.get<number>('DB_PORT', 5432);
+          options.username = config.get<string>('DB_USERNAME', 'postgres');
+          options.password = config.get<string>('DB_PASSWORD', 'postgres');
+          options.database = config.get<string>('DB_DATABASE', 'bakung_media');
+        }
+
+        return options;
+      },
     }),
 
     // Rate Limiting

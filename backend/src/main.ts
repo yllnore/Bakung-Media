@@ -6,11 +6,18 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  // CORS - allow all local variations for development
+  // CORS configuration
+  const frontendUrls = process.env.FRONTEND_URL ? process.env.FRONTEND_URL.split(',').map(url => url.trim()) : [];
+  
   app.enableCors({
     origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-      // Allow any local network IP or localhost
-      if (!origin || /https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/.test(origin)) {
+      // Allow any local network IP or localhost for development
+      const isLocal = !origin || /https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/.test(origin);
+      
+      // Allow production domains from FRONTEND_URL
+      const isProd = !!(origin && frontendUrls.some(url => origin === url));
+      
+      if (isLocal || isProd) {
         callback(null, true);
       } else {
         callback(new Error(`Not allowed by CORS: ${origin}`));
