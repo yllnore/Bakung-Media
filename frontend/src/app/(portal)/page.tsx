@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from 'next';
 import { ArrowRight, Clock, MapPin, Eye } from "lucide-react";
-import { fetchApi } from "@/lib/api";
+import { getLatestArticles, getPopularArticles, getCategoryArticles } from "@/lib/supabase/public-api";
 import ArticleImage from "@/components/public/ArticleImage";
 
 export const metadata: Metadata = {
@@ -9,40 +9,10 @@ export const metadata: Metadata = {
   description: "Portal berita digital yang menyajikan informasi mendalam, akurat, dan terpercaya.",
 };
 
-async function getLatestArticles(limit: number = 7) {
-  try {
-    const res = await fetchApi(`/articles?limit=${limit}`);
-    return res.data || [];
-  } catch (error) {
-    console.error("Failed to fetch latest articles:", error);
-    return [];
-  }
-}
-
-async function getPopularArticles(limit: number = 4) {
-  try {
-    const res = await fetchApi(`/articles?sortBy=popular&limit=${limit}`);
-    return res.data || [];
-  } catch (error) {
-    console.error("Failed to fetch popular articles:", error);
-    return [];
-  }
-}
-
-async function getCategoryArticles(slug: string, limit: number = 3) {
-  try {
-    const res = await fetchApi(`/articles?categorySlug=${slug}&limit=${limit}`);
-    return res.data || [];
-  } catch (error) {
-    console.error(`Failed to fetch ${slug} articles:`, error);
-    return [];
-  }
-}
-
 export default async function Home() {
   const latestArticles = await getLatestArticles(7);
   const popularArticles = await getPopularArticles(4);
-  
+
   const heroArticle = latestArticles[0];
   const gridArticles = latestArticles.slice(1, 7);
 
@@ -93,7 +63,7 @@ export default async function Home() {
                 <span>•</span>
                 <span className="flex items-center">
                   <Clock className="w-4 h-4 mr-2" />
-                  {heroArticle.publishedAt 
+                  {heroArticle.publishedAt
                     ? new Date(heroArticle.publishedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
                     : new Date(heroArticle.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
                   }
@@ -156,13 +126,13 @@ export default async function Home() {
                   <div className="mt-auto flex items-center justify-between text-xs text-gray-500 font-mono">
                     <div className="flex items-center">
                       <Clock className="w-3 h-3 mr-1" />
-                      {article.publishedAt 
+                      {article.publishedAt
                         ? new Date(article.publishedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
                         : new Date(article.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
                       }
                     </div>
                     {article.author?.displayName && (
-                       <span>{article.author.displayName}</span>
+                      <span>{article.author.displayName}</span>
                     )}
                   </div>
                 </div>
@@ -176,7 +146,7 @@ export default async function Home() {
       <section className="py-12 bg-white border-y border-[var(--color-sidebar)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-12">
-            
+
             {/* Main Content: Categories (Takes 3 columns) */}
             <div className="lg:col-span-3">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
@@ -188,7 +158,7 @@ export default async function Home() {
                         Selengkapnya
                       </Link>
                     </div>
-                    
+
                     <div className="space-y-6">
                       {cat.articles.map((article: any, idx: number) => {
                         // For the first article in category, show a larger thumbnail
@@ -226,7 +196,7 @@ export default async function Home() {
                                 {article.title}
                               </h4>
                               <span className="text-xs font-mono text-gray-500 mt-auto">
-                                {article.publishedAt 
+                                {article.publishedAt
                                   ? new Date(article.publishedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
                                   : new Date(article.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
                                 }
@@ -248,7 +218,7 @@ export default async function Home() {
                   <div className="w-3 h-3 rounded-full bg-[var(--color-accent)] mr-3 animate-pulse"></div>
                   <h3 className="text-xl font-serif font-bold text-[var(--color-ink)]">Terpopuler</h3>
                 </div>
-                
+
                 {popularArticles.length > 0 ? (
                   <div className="space-y-6">
                     {popularArticles.map((article: any, idx: number) => (

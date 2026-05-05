@@ -2,46 +2,47 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { Plus, Upload, FolderPlus, FileText, Clock, CheckCircle, AlertCircle, Calendar, ImageIcon, Loader2 } from 'lucide-react';
-import { fetchApi } from '@/lib/api';
+import {
+  Plus, Upload, FolderPlus, FileText, Clock, CheckCircle,
+  AlertCircle, Calendar, ImageIcon, Loader2, RefreshCw,
+} from 'lucide-react';
+import { getDashboardData, type DashboardData } from '@/lib/supabase/admin-api';
 import { formatAction, timeAgo } from '@/lib/admin-data';
 import { useAdminAuth } from '../layout';
 
 // Client-only time component to prevent hydration mismatch
 function ClientTime({ date }: { date: string }) {
   const [time, setTime] = useState<string>('...');
-  
-  useEffect(() => {
-    setTime(timeAgo(date));
-  }, [date]);
-  
+  useEffect(() => { setTime(timeAgo(date)); }, [date]);
   return <span suppressHydrationWarning>{time}</span>;
 }
 
 export default function AdminDashboard() {
   const { user } = useAdminAuth();
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'terbaru' | 'terlama' | 'expired'>('terbaru');
 
   const fetchData = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
-      const summary = await fetchApi('/analytics/summary');
-      setData(summary);
-      setError(null);
+      const result = await getDashboardData();
+      if (!result) {
+        setError('Supabase belum dikonfigurasi. Pastikan env NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY sudah diisi.');
+      } else {
+        setData(result);
+      }
     } catch (err: any) {
       console.error('Failed to fetch dashboard data:', err);
-      setError('Gagal memuat data dashboard.');
+      setError(err?.message || 'Gagal memuat data dashboard. Periksa koneksi Supabase dan RLS policy.');
     } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  useEffect(() => { fetchData(); }, [fetchData]);
 
   if (loading) {
     return (
@@ -54,10 +55,16 @@ export default function AdminDashboard() {
 
   if (error || !data) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-4">
-        <AlertCircle className="text-red-500" size={40} />
-        <p className="text-ink-soft">{error || 'Data tidak tersedia'}</p>
-        <button onClick={fetchData} className="text-accent underline text-sm">Coba Lagi</button>
+      <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-4 text-center px-4">
+        <AlertCircle className="text-red-400" size={40} />
+        <p className="text-ink font-semibold">Gagal Memuat Dashboard</p>
+        <p className="text-ink-soft text-sm max-w-md">{error || 'Data tidak tersedia.'}</p>
+        <button
+          onClick={fetchData}
+          className="flex items-center gap-2 text-accent underline text-sm hover:text-accent-light transition-colors"
+        >
+          <RefreshCw size={14} /> Coba Lagi
+        </button>
       </div>
     );
   }
@@ -65,18 +72,18 @@ export default function AdminDashboard() {
   const { articles, recentArticles, oldestArticles, expiredArticles, recentActivities } = data;
 
   const stats = [
-    { label: 'Total Artikel', value: articles.total, trend: `+${articles.today} hari ini`, icon: FileText, color: 'text-ink' },
+    { label: 'Total Artikel', value: articles.total, trend: articles.today > 0 ? `+${articles.today} hari ini` : 'Tidak ada baru hari ini', icon: FileText, color: 'text-ink' },
     { label: 'Published', value: articles.published, trend: 'Live sekarang', icon: CheckCircle, color: 'text-green-700' },
     { label: 'Menunggu Review', value: articles.pendingReview, trend: articles.pendingReview > 0 ? 'Butuh tindakan' : 'Semua aman', icon: AlertCircle, color: 'text-amber-700' },
     { label: 'Terjadwal', value: articles.scheduled, trend: 'Akan tayang', icon: Calendar, color: 'text-blue-700' },
   ];
 
   const getStatusBadge = (status: string) => {
-    switch (status.toUpperCase()) {
-      case 'PUBLISHED': return 'bg-green-100 text-green-800';
-      case 'PENDING_REVIEW': return 'bg-amber-100 text-amber-800';
-      case 'SCHEDULED': return 'bg-blue-100 text-blue-800';
-      case 'DRAFT': return 'bg-gray-200 text-gray-700';
+    switch (status.toLowerCase()) {
+      case 'published': return 'bg-green-100 text-green-800';
+      case 'pending_review': return 'bg-amber-100 text-amber-800';
+      case 'scheduled': return 'bg-blue-100 text-blue-800';
+      case 'draft': return 'bg-gray-200 text-gray-700';
       default: return 'bg-gray-100 text-gray-800';
     }
   };
@@ -95,9 +102,16 @@ export default function AdminDashboard() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-display font-bold text-ink">Dashboard Overview</h1>
-          <p className="text-sm font-sans text-ink-soft mt-1">Selamat datang kembali, <span className="font-bold text-ink">{user?.displayName || 'Sistem'}</span>. Berikut ringkasan redaksi hari ini.</p>
+          <p className="text-sm font-sans text-ink-soft mt-1">
+            Selamat datang kembali,{' '}
+            <span className="font-bold text-ink">{user?.displayName || 'Sistem'}</span>.
+            Berikut ringkasan redaksi hari ini.
+          </p>
         </div>
-        <Link href="/admin/artikel/baru" className="px-4 py-2 bg-accent hover:bg-accent-light text-white rounded font-mono text-sm tracking-wide uppercase transition-colors shadow-sm">
+        <Link
+          href="/admin/artikel/baru"
+          className="px-4 py-2 bg-accent hover:bg-accent-light text-white rounded font-mono text-sm tracking-wide uppercase transition-colors shadow-sm"
+        >
           Tulis Artikel
         </Link>
       </div>
@@ -147,7 +161,7 @@ export default function AdminDashboard() {
           </div>
           <div>
             <p className="text-sm font-semibold text-ink">Upload Media</p>
-            <p className="text-xs text-ink-muted">Gambar & dokumen</p>
+            <p className="text-xs text-ink-muted">Gambar &amp; dokumen</p>
           </div>
         </Link>
       </div>
@@ -157,39 +171,28 @@ export default function AdminDashboard() {
         <div className="lg:col-span-2 bg-white rounded-lg border border-rule shadow-sm overflow-hidden flex flex-col">
           <div className="px-6 border-b border-rule flex flex-col sm:flex-row justify-between items-stretch sm:items-center bg-paper-warm/30">
             <div className="flex gap-6">
-              <button 
-                onClick={() => setActiveTab('terbaru')}
-                className={`py-4 text-sm font-display font-bold relative transition-colors ${activeTab === 'terbaru' ? 'text-accent' : 'text-ink-muted hover:text-ink'}`}
-              >
-                Terbaru
-                {activeTab === 'terbaru' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-accent" />}
-              </button>
-              <button 
-                onClick={() => setActiveTab('terlama')}
-                className={`py-4 text-sm font-display font-bold relative transition-colors ${activeTab === 'terlama' ? 'text-accent' : 'text-ink-muted hover:text-ink'}`}
-              >
-                Terlama
-                {activeTab === 'terlama' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-accent" />}
-              </button>
-              <button 
-                onClick={() => setActiveTab('expired')}
-                className={`py-4 text-sm font-display font-bold relative transition-colors ${activeTab === 'expired' ? 'text-accent' : 'text-ink-muted hover:text-ink'}`}
-              >
-                Expired
-                {activeTab === 'expired' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-accent" />}
-              </button>
+              {(['terbaru', 'terlama', 'expired'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => setActiveTab(tab)}
+                  className={`py-4 text-sm font-display font-bold relative transition-colors capitalize ${activeTab === tab ? 'text-accent' : 'text-ink-muted hover:text-ink'}`}
+                >
+                  {tab.charAt(0).toUpperCase() + tab.slice(1)}
+                  {activeTab === tab && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-accent" />}
+                </button>
+              ))}
             </div>
             <Link href="/admin/artikel" className="py-4 text-xs font-mono text-ink-muted hover:text-accent font-bold uppercase tracking-widest">
               Lihat Semua &rarr;
             </Link>
           </div>
           <div className="divide-y divide-rule flex-1">
-            {(!getArticlesByTab() || getArticlesByTab().length === 0) ? (
+            {getArticlesByTab().length === 0 ? (
               <div className="p-12 text-center text-ink-muted text-sm font-mono uppercase tracking-widest">
                 Tidak ada artikel {activeTab}.
               </div>
             ) : (
-              getArticlesByTab().map((article: any) => (
+              getArticlesByTab().map((article) => (
                 <div key={article.id} className="p-4 sm:p-6 flex items-center justify-between hover:bg-paper-warm/20 transition-colors">
                   <div className="flex items-center space-x-4 overflow-hidden">
                     <div className="w-12 h-12 bg-paper-dark rounded shrink-0 overflow-hidden border border-rule/50">
@@ -206,8 +209,10 @@ export default function AdminDashboard() {
                         {article.title}
                       </Link>
                       <p className="text-xs font-mono text-ink-muted mt-1 truncate">
-                        {activeTab === 'expired' ? (
-                          <span className="text-red-600 font-bold">Expired: {new Date(article.expiresAt).toLocaleDateString('id-ID')}</span>
+                        {activeTab === 'expired' && article.expiresAt ? (
+                          <span className="text-red-600 font-bold">
+                            Expired: {new Date(article.expiresAt).toLocaleDateString('id-ID')}
+                          </span>
                         ) : (
                           <>Oleh {article.author?.displayName || 'Admin'} · {new Date(article.createdAt).toLocaleDateString('id-ID')}</>
                         )}
@@ -215,7 +220,7 @@ export default function AdminDashboard() {
                     </div>
                   </div>
                   <span className={`px-2 py-1 text-[10px] font-mono tracking-wider uppercase rounded ml-4 shrink-0 font-bold ${activeTab === 'expired' ? 'bg-red-100 text-red-800' : getStatusBadge(article.status)}`}>
-                    {activeTab === 'expired' ? 'EXPIRED' : article.status.replace('_', ' ')}
+                    {activeTab === 'expired' ? 'EXPIRED' : article.status.replace(/_/g, ' ')}
                   </span>
                 </div>
               ))
@@ -229,14 +234,14 @@ export default function AdminDashboard() {
             <h2 className="font-display font-bold text-lg">Aktivitas Terbaru</h2>
           </div>
           <div className="p-6 flex-1 overflow-y-auto custom-scrollbar max-h-[500px]">
-            {(!recentActivities || recentActivities.length === 0) ? (
+            {recentActivities.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full py-10 text-center">
                 <Clock size={32} className="text-ink-muted/30 mb-2" />
                 <p className="text-ink-muted text-xs font-mono uppercase tracking-widest">Belum ada aktivitas.</p>
               </div>
             ) : (
               <div className="relative pl-6 border-l-2 border-rule space-y-6">
-                {recentActivities.map((log: any, i: number) => (
+                {recentActivities.map((log, i) => (
                   <div className="relative" key={log.id}>
                     <div className="absolute -left-[31px] bg-white p-1 rounded-full">
                       <div className={`w-3 h-3 rounded-full ${i === 0 ? 'bg-accent animate-pulse' : 'bg-ink-muted'}`} />
@@ -255,9 +260,9 @@ export default function AdminDashboard() {
             )}
           </div>
           <div className="p-4 bg-paper-warm/10 border-t border-rule mt-auto text-center">
-             <Link href="/admin/audit-log" className="text-[10px] font-mono uppercase tracking-widest text-ink-muted hover:text-accent font-bold">
-               Lihat Semua Audit Log &rarr;
-             </Link>
+            <Link href="/admin/audit-log" className="text-[10px] font-mono uppercase tracking-widest text-ink-muted hover:text-accent font-bold">
+              Lihat Semua Audit Log &rarr;
+            </Link>
           </div>
         </div>
       </div>

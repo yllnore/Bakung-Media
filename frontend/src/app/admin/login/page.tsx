@@ -2,36 +2,31 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { fetchApi } from '@/lib/api';
+import { adminSignIn, getAdminSession } from '@/lib/supabase/admin-auth';
 
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true); // start true while checking existing session
   const [error, setError] = useState(searchParams.get('error') || '');
 
+  // Auto-redirect if already have a valid session
   useEffect(() => {
-    const accessToken = searchParams.get('accessToken') || localStorage.getItem('access_token');
-    const refreshToken = searchParams.get('refreshToken');
-    
-    if (accessToken) {
-      if (searchParams.get('accessToken')) {
-        localStorage.setItem('access_token', accessToken);
+    const checkExisting = async () => {
+      try {
+        const profile = await getAdminSession();
+        if (profile) {
+          router.replace(searchParams.get('redirect') || '/admin/dashboard');
+          return;
+        }
+      } catch {
+        // no-op — just show login form
       }
-      if (refreshToken) localStorage.setItem('refresh_token', refreshToken);
-      
-      // Verifikasi token yang ada sebelum auto-redirect
-      fetchApi('/auth/me', { token: accessToken })
-        .then(() => {
-          router.push(searchParams.get('redirect') || '/admin/dashboard');
-        })
-        .catch(() => {
-          // Token invalid
-          localStorage.removeItem('access_token');
-        });
-    }
+      setLoading(false);
+    };
+    checkExisting();
   }, [searchParams, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -41,20 +36,24 @@ function LoginContent() {
 
     const redirectUrl = searchParams.get('redirect') || '/admin/dashboard';
 
-    try {
-      const res = await fetchApi('/auth/login', {
-        method: 'POST',
-        data: { email, password },
-      });
-      localStorage.setItem('access_token', res.accessToken || res.access_token);
-      router.push(redirectUrl);
-    } catch (err: any) {
-      console.warn("API Login Gagal:", err);
-      setError(err.message || 'Kredensial tidak valid');
-    } finally {
+    const { user, error: authError } = await adminSignIn(email, password);
+
+    if (authError || !user) {
+      setError(authError || 'Login gagal. Silakan coba lagi.');
       setLoading(false);
+      return;
     }
+
+    router.replace(redirectUrl);
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center font-mono text-gray-400 uppercase tracking-widest">
+        Memverifikasi sesi...
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[var(--color-paper)] flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-serif">
@@ -71,11 +70,11 @@ function LoginContent() {
         <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10 border border-[var(--color-sidebar)]">
           <form className="space-y-6" onSubmit={handleSubmit}>
             {error && (
-              <div className="bg-red-50 text-red-700 p-3 rounded text-sm text-center">
+              <div className="bg-red-50 text-red-700 p-3 rounded text-sm text-center border border-red-200">
                 {error}
               </div>
             )}
-            
+
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-[var(--color-ink)]">
                 Email address
@@ -87,6 +86,7 @@ function LoginContent() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
+                  autoComplete="email"
                   className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-[var(--color-accent)] focus:border-[var(--color-accent)] sm:text-sm font-sans"
                   placeholder="redaksi@bakungmedia.id"
                 />
@@ -104,27 +104,10 @@ function LoginContent() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
+                  autoComplete="current-password"
                   className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-[var(--color-accent)] focus:border-[var(--color-accent)] sm:text-sm font-sans"
                   placeholder="••••••••"
                 />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <input
-                  id="remember-me"
-                  type="checkbox"
-                  className="h-4 w-4 text-[var(--color-accent)] focus:ring-[var(--color-accent)] border-gray-300 rounded"
-                />
-                <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-600">
-                  Ingat saya
-                </label>
-              </div>
-              <div className="text-sm">
-                <a href="#" className="font-medium text-[var(--color-accent)] hover:text-orange-700 transition-colors">
-                  Lupa password?
-                </a>
               </div>
             </div>
 
@@ -138,7 +121,6 @@ function LoginContent() {
               </button>
             </div>
           </form>
-
         </div>
       </div>
     </div>
@@ -147,7 +129,13 @@ function LoginContent() {
 
 export default function AdminLogin() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center font-mono text-ink-muted uppercase tracking-widest">Loading...</div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center font-mono text-gray-400 uppercase tracking-widest">
+          Loading...
+        </div>
+      }
+    >
       <LoginContent />
     </Suspense>
   );

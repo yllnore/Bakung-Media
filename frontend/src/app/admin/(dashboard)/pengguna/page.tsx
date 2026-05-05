@@ -1,299 +1,269 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Plus, Pencil, Trash2, X, Check, UserCheck, UserX, Loader2, Key, AlertTriangle } from 'lucide-react';
-import { fetchApi } from '@/lib/api';
+import {
+  Pencil, X, Check, UserCheck, UserX,
+  Loader2, AlertTriangle, RefreshCw, Info, ShieldAlert,
+} from 'lucide-react';
+import { useAdminAuth } from '../layout';
+import {
+  getUsers, updateUser, deactivateUser,
+  type AdminUser, type UserRole, type UserUpdatePayload,
+} from '@/lib/supabase/admin-api';
 
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: 'Admin' | 'Editor' | 'Writer';
-  status: 'active' | 'inactive';
-  createdAt: string;
-}
+const ROLES: { value: UserRole; label: string; color: string }[] = [
+  { value: 'super_admin', label: 'Super Admin', color: 'bg-red-100 text-red-800' },
+  { value: 'admin',       label: 'Admin',       color: 'bg-purple-100 text-purple-800' },
+  { value: 'editor',      label: 'Editor',      color: 'bg-blue-100 text-blue-800' },
+  { value: 'seo_manager', label: 'SEO Manager', color: 'bg-teal-100 text-teal-800' },
+  { value: 'author',      label: 'Author',      color: 'bg-gray-100 text-gray-700' },
+  { value: 'moderator',   label: 'Moderator',   color: 'bg-yellow-100 text-yellow-800' },
+];
+
+const roleColor = (role: string) =>
+  ROLES.find(r => r.value === role)?.color ?? 'bg-gray-100 text-gray-700';
+const roleLabel = (role: string) =>
+  ROLES.find(r => r.value === role)?.label ?? role;
+
+const initials = (name: string) =>
+  name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '?';
 
 export default function PenggunaPage() {
-  const [users, setUsers] = useState<User[]>([]);
+  const { user: currentUser } = useAdminAuth();
+
+  const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [showForm, setShowForm] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+  const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
+  const [deactivateTarget, setDeactivateTarget] = useState<AdminUser | null>(null);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
-  // Form state
-  const [formName, setFormName] = useState('');
-  const [formEmail, setFormEmail] = useState('');
-  const [formPassword, setFormPassword] = useState('');
-  const [formRole, setFormRole] = useState<'Admin' | 'Editor' | 'Writer'>('Writer');
+  // Filter / search
+  const [searchQ, setSearchQ] = useState('');
+  const [filterRole, setFilterRole] = useState<UserRole | 'all'>('all');
+  const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
 
-  const mapRoleToFrontend = (role: string): 'Admin' | 'Editor' | 'Writer' => {
-    switch (role.toLowerCase()) {
-      case 'super_admin':
-      case 'admin': return 'Admin';
-      case 'editor': return 'Editor';
-      case 'author': return 'Writer';
-      default: return 'Writer';
-    }
-  };
-
-  const mapRoleToBackend = (role: string) => {
-    switch (role) {
-      case 'Admin': return 'admin';
-      case 'Editor': return 'editor';
-      case 'Writer': return 'author';
-      default: return 'author';
-    }
-  };
-
-  const fetchUsers = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await fetchApi('/users');
-      const mapped: User[] = response.map((u: any) => ({
-        id: u.id,
-        name: u.displayName,
-        email: u.email,
-        role: mapRoleToFrontend(u.role),
-        status: u.isActive ? 'active' : 'inactive',
-        createdAt: u.createdAt,
-      }));
-      setUsers(mapped);
-    } catch (err: any) {
-      console.error('Failed to fetch users:', err);
-      setError(err.message || 'Gagal memuat daftar pengguna');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchUsers();
-  }, [fetchUsers]);
-
-  const resetForm = () => {
-    setFormName('');
-    setFormEmail('');
-    setFormPassword('');
-    setFormRole('Writer');
-    setEditingId(null);
-    setShowForm(false);
-  };
-
-  const handleEdit = (user: User) => {
-    setFormName(user.name);
-    setFormEmail(user.email);
-    setFormPassword(''); // Don't show password on edit
-    setFormRole(user.role);
-    setEditingId(user.id);
-    setShowForm(true);
-  };
-
-  const handleSave = async () => {
-    if (!formName.trim() || !formEmail.trim()) return;
-    if (!editingId && !formPassword.trim()) return;
-
-    try {
-      setIsSaving(true);
-      if (editingId) {
-        await fetchApi(`/users/${editingId}`, {
-          method: 'PUT',
-          data: {
-            displayName: formName,
-            email: formEmail,
-            role: mapRoleToBackend(formRole),
-          }
-        });
-        showToast('Pengguna berhasil diperbarui');
-      } else {
-        await fetchApi('/users', {
-          method: 'POST',
-          data: {
-            displayName: formName,
-            email: formEmail,
-            password: formPassword,
-            role: mapRoleToBackend(formRole),
-            username: formEmail.split('@')[0], // Simple username generation
-          }
-        });
-        showToast('Pengguna berhasil ditambahkan');
-      }
-      resetForm();
-      fetchUsers();
-    } catch (error: any) {
-      console.error('Save error:', error);
-      showToast(error.message || 'Gagal menyimpan data', 'error');
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleDelete = async (id: string) => {
-    try {
-      await fetchApi(`/users/${id}`, { method: 'DELETE' });
-      showToast('Pengguna berhasil dihapus');
-      setDeleteConfirm(null);
-      fetchUsers();
-    } catch (error: any) {
-      console.error('Delete error:', error);
-      showToast(error.message || 'Gagal menghapus pengguna', 'error');
-    }
-  };
-
-  const toggleStatus = async (user: User) => {
-    try {
-      const newStatus = user.status === 'active' ? false : true;
-      await fetchApi(`/users/${user.id}`, {
-        method: 'PUT',
-        data: { isActive: newStatus }
-      });
-      fetchUsers();
-      showToast(`Status ${user.name} berhasil diubah`);
-    } catch (error: any) {
-      console.error('Toggle status error:', error);
-      showToast(error.message || 'Gagal mengubah status', 'error');
-    }
-  };
+  // Edit form state
+  const [formDisplayName, setFormDisplayName] = useState('');
+  const [formUsername, setFormUsername] = useState('');
+  const [formRole, setFormRole] = useState<UserRole>('author');
+  const [formIsActive, setFormIsActive] = useState(true);
 
   const showToast = (message: string, type: 'success' | 'error' = 'success') => {
     setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
+    setTimeout(() => setToast(null), 3500);
   };
 
-  const getRoleBadge = (role: string) => {
-    switch (role) {
-      case 'Admin': return 'bg-purple-100 text-purple-800';
-      case 'Editor': return 'bg-blue-100 text-blue-800';
-      case 'Writer': return 'bg-gray-100 text-gray-700';
-      default: return 'bg-gray-100 text-gray-800';
+  const fetchUsers = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const data = await getUsers();
+    if (data.length === 0) {
+      // Could be RLS issue — show as empty but note it
     }
+    setUsers(data);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { fetchUsers(); }, [fetchUsers]);
+
+  // Apply filters client-side
+  const filtered = users.filter(u => {
+    const q = searchQ.toLowerCase();
+    const matchSearch = !q || u.displayName.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || u.username.toLowerCase().includes(q);
+    const matchRole = filterRole === 'all' || u.role === filterRole;
+    const matchStatus = filterStatus === 'all' || (filterStatus === 'active' ? u.isActive : !u.isActive);
+    return matchSearch && matchRole && matchStatus;
+  });
+
+  const openEdit = (user: AdminUser) => {
+    setEditingUser(user);
+    setFormDisplayName(user.displayName);
+    setFormUsername(user.username);
+    setFormRole(user.role);
+    setFormIsActive(user.isActive);
   };
+
+  const handleSaveEdit = async () => {
+    if (!editingUser || !formDisplayName.trim()) return;
+    setIsSaving(true);
+
+    const payload: UserUpdatePayload = {
+      displayName: formDisplayName.trim(),
+      username: formUsername.trim() || undefined,
+      role: formRole,
+      isActive: formIsActive,
+    };
+
+    const { error: err } = await updateUser(editingUser.id, payload);
+    setIsSaving(false);
+
+    if (err) { showToast(`Gagal memperbarui: ${err}`, 'error'); return; }
+
+    // Update local state
+    setUsers(prev => prev.map(u =>
+      u.id === editingUser.id
+        ? { ...u, ...payload, displayName: formDisplayName.trim(), username: formUsername.trim() }
+        : u
+    ));
+    setEditingUser(null);
+    showToast('Pengguna berhasil diperbarui.');
+  };
+
+  const handleDeactivate = async () => {
+    if (!deactivateTarget) return;
+    setIsSaving(true);
+    const { error: err } = await deactivateUser(deactivateTarget.id);
+    setIsSaving(false);
+    setDeactivateTarget(null);
+    if (err) { showToast(`Gagal menonaktifkan: ${err}`, 'error'); return; }
+    setUsers(prev => prev.map(u => u.id === deactivateTarget.id ? { ...u, isActive: false } : u));
+    showToast(`${deactivateTarget.displayName} berhasil dinonaktifkan.`);
+  };
+
+  const handleReactivate = async (user: AdminUser) => {
+    const { error: err } = await updateUser(user.id, { isActive: true });
+    if (err) { showToast(`Gagal mengaktifkan: ${err}`, 'error'); return; }
+    setUsers(prev => prev.map(u => u.id === user.id ? { ...u, isActive: true } : u));
+    showToast(`${user.displayName} berhasil diaktifkan.`);
+  };
+
+  const inputClass = 'w-full border border-rule rounded p-2 text-sm font-sans focus:outline-none focus:ring-1 focus:ring-accent';
 
   return (
     <div className="py-2">
+      {/* Toast */}
+      {toast && (
+        <div className={`fixed top-6 right-6 z-50 px-5 py-3 rounded shadow-lg text-sm font-sans flex items-center gap-2 ${toast.type === 'success' ? 'bg-green-800 text-white' : 'bg-red-600 text-white'}`}>
+          {toast.type === 'success' ? <Check size={16} /> : <X size={16} />}
+          {toast.message}
+        </div>
+      )}
+
+      {/* Edit Modal */}
+      {editingUser && (
+        <div className="fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4" onClick={() => setEditingUser(null)}>
+          <div className="bg-white rounded-lg border border-rule shadow-xl p-6 max-w-md w-full" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-5">
+              <h3 className="font-display font-bold text-lg text-ink">Edit Pengguna</h3>
+              <button onClick={() => setEditingUser(null)} className="text-ink-muted hover:text-ink"><X size={20} /></button>
+            </div>
+            <div className="space-y-4">
+              <div>
+                <p className="text-xs font-mono text-ink-muted uppercase tracking-widest mb-1">Email (tidak bisa diubah)</p>
+                <p className="text-sm font-mono text-ink-soft bg-paper-warm px-3 py-2 rounded">{editingUser.email}</p>
+              </div>
+              <div>
+                <label className="block text-xs font-mono text-ink-muted uppercase tracking-widest mb-1">Display Name <span className="text-accent">*</span></label>
+                <input type="text" value={formDisplayName} onChange={e => setFormDisplayName(e.target.value)} className={inputClass} placeholder="Nama tampilan" />
+              </div>
+              <div>
+                <label className="block text-xs font-mono text-ink-muted uppercase tracking-widest mb-1">Username</label>
+                <input type="text" value={formUsername} onChange={e => setFormUsername(e.target.value)} className={inputClass} placeholder="username" />
+              </div>
+              <div>
+                <label className="block text-xs font-mono text-ink-muted uppercase tracking-widest mb-1">Role</label>
+                <select value={formRole} onChange={e => setFormRole(e.target.value as UserRole)} className={inputClass}>
+                  {ROLES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
+                </select>
+                {(formRole === 'super_admin' || formRole === 'admin') && (
+                  <p className="text-[10px] text-amber-700 mt-1 flex items-center gap-1"><ShieldAlert size={10} /> Role ini memiliki akses penuh ke CMS.</p>
+                )}
+              </div>
+              <div className="flex items-center gap-3">
+                <label className="text-xs font-mono text-ink-muted uppercase tracking-widest">Status Aktif</label>
+                <button
+                  type="button"
+                  onClick={() => setFormIsActive(v => !v)}
+                  disabled={editingUser.id === currentUser?.id}
+                  className={`text-xs font-mono px-3 py-1.5 rounded border transition-colors disabled:cursor-not-allowed ${formIsActive ? 'border-green-400 bg-green-50 text-green-700' : 'border-rule bg-paper-warm text-ink-muted'}`}
+                >
+                  {formIsActive ? '● Aktif' : '○ Nonaktif'}
+                </button>
+                {editingUser.id === currentUser?.id && (
+                  <span className="text-[10px] text-ink-muted">Tidak bisa menonaktifkan akun sendiri.</span>
+                )}
+              </div>
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded text-xs text-amber-800 flex items-start gap-2">
+                <Info size={14} className="shrink-0 mt-0.5" />
+                <span>Password tidak bisa diubah dari sini. Untuk reset password, gunakan <strong>Supabase Dashboard → Authentication → Users</strong>.</span>
+              </div>
+            </div>
+            <div className="flex gap-2 justify-end mt-6 pt-4 border-t border-rule">
+              <button onClick={() => setEditingUser(null)} disabled={isSaving} className="px-4 py-2 border border-rule text-ink-soft rounded text-sm font-mono uppercase tracking-widest hover:bg-paper-warm transition-colors disabled:opacity-50">Batal</button>
+              <button onClick={handleSaveEdit} disabled={isSaving || !formDisplayName.trim()} className="px-4 py-2 bg-ink text-white hover:bg-ink-soft rounded text-sm font-mono uppercase tracking-widest transition-colors disabled:opacity-50 flex items-center gap-2">
+                {isSaving && <Loader2 size={12} className="animate-spin" />}
+                Simpan Perubahan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Deactivate Confirm Modal */}
+      {deactivateTarget && (
+        <div className="fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4" onClick={() => setDeactivateTarget(null)}>
+          <div className="bg-white rounded-lg border border-rule shadow-xl p-6 max-w-sm w-full" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center gap-3 mb-3 text-amber-600">
+              <UserX size={22} />
+              <h3 className="font-display font-bold text-lg text-ink">Nonaktifkan Pengguna?</h3>
+            </div>
+            <p className="text-sm text-ink-soft mb-5">
+              <strong className="text-ink">{deactivateTarget.displayName}</strong> tidak akan bisa login setelah dinonaktifkan. Akun Auth di Supabase tetap ada dan bisa diaktifkan kembali kapan saja.
+            </p>
+            <div className="flex gap-2 justify-end">
+              <button onClick={() => setDeactivateTarget(null)} disabled={isSaving} className="px-4 py-2 border border-rule text-ink-soft rounded text-sm font-mono uppercase tracking-widest hover:bg-paper-warm transition-colors disabled:opacity-50">Batal</button>
+              <button onClick={handleDeactivate} disabled={isSaving} className="px-4 py-2 bg-amber-600 text-white hover:bg-amber-700 rounded text-sm font-mono uppercase tracking-widest transition-colors flex items-center gap-2 disabled:opacity-50">
+                {isSaving && <Loader2 size={12} className="animate-spin" />}
+                Nonaktifkan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <div>
           <h1 className="text-3xl font-display font-bold text-ink">Pengguna</h1>
           <p className="text-sm font-sans text-ink-soft mt-1">Kelola pengguna dan peran akses CMS.</p>
         </div>
-        <button
-          onClick={() => { resetForm(); setShowForm(true); }}
-          className="px-4 py-2 bg-ink hover:bg-ink-soft text-white rounded font-mono text-sm tracking-wide uppercase transition-colors flex items-center gap-2"
-        >
-          <Plus size={16} /> Tambah Pengguna
-        </button>
+        <div className="flex gap-2">
+          <button onClick={fetchUsers} disabled={loading} title="Refresh" className="p-2 border border-rule rounded hover:bg-paper-warm transition-colors text-ink-muted disabled:opacity-40">
+            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+          </button>
+        </div>
       </div>
 
-      {/* Toast */}
-      {toast && (
-        <div className={`fixed top-6 right-6 z-50 px-5 py-3 rounded shadow-lg text-sm font-sans flex items-center gap-2 ${
-          toast.type === 'success' ? 'bg-green-800 text-white' : 'bg-red-600 text-white'
-        }`}>
-          {toast.type === 'success' ? <Check size={16} /> : <X size={16} />}
-          {toast.message}
+      {/* Info banner: add user via dashboard */}
+      <div className="mb-5 p-4 bg-blue-50 border border-blue-200 rounded-lg flex items-start gap-3">
+        <Info size={18} className="text-blue-600 shrink-0 mt-0.5" />
+        <div className="text-sm text-blue-800">
+          <strong>Membuat pengguna baru</strong> harus dilakukan melalui <a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer" className="underline font-semibold">Supabase Dashboard → Authentication → Users → Invite User</a>.
+          Setelah akun dibuat di sana, profil pengguna akan muncul di tabel ini untuk dikelola role dan statusnya.
         </div>
-      )}
+      </div>
 
-      {/* Add/Edit Form */}
-      {showForm && (
-        <div className="bg-white rounded-lg border border-rule shadow-sm p-6 mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-display font-bold text-lg text-ink">
-              {editingId ? 'Edit Pengguna' : 'Tambah Pengguna Baru'}
-            </h3>
-            <button onClick={resetForm} className="text-ink-muted hover:text-ink transition-colors">
-              <X size={20} />
-            </button>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div>
-              <label className="block text-xs font-mono text-ink-muted uppercase tracking-widest mb-1">
-                Nama <span className="text-accent">*</span>
-              </label>
-              <input
-                type="text"
-                value={formName}
-                onChange={(e) => setFormName(e.target.value)}
-                className="w-full border border-rule rounded p-2 text-sm font-sans focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent"
-                placeholder="Nama lengkap"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-mono text-ink-muted uppercase tracking-widest mb-1">
-                Email <span className="text-accent">*</span>
-              </label>
-              <input
-                type="email"
-                value={formEmail}
-                onChange={(e) => setFormEmail(e.target.value)}
-                className="w-full border border-rule rounded p-2 text-sm font-sans focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent"
-                placeholder="email@bakungmedia.id"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-mono text-ink-muted uppercase tracking-widest mb-1">
-                {editingId ? 'Password (Kosongkan jika tidak diubah)' : 'Password'} <span className="text-accent">*</span>
-              </label>
-              <input
-                type="password"
-                value={formPassword}
-                onChange={(e) => setFormPassword(e.target.value)}
-                className="w-full border border-rule rounded p-2 text-sm font-sans focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent"
-                placeholder="••••••••"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-mono text-ink-muted uppercase tracking-widest mb-1">Role</label>
-              <select
-                value={formRole}
-                onChange={(e) => setFormRole(e.target.value as 'Admin' | 'Editor' | 'Writer')}
-                className="w-full border border-rule rounded p-2 text-sm font-sans focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent"
-              >
-                <option value="Admin">Admin</option>
-                <option value="Editor">Editor</option>
-                <option value="Writer">Writer / Redaktur</option>
-              </select>
-            </div>
-          </div>
-          <div className="mt-4 flex gap-2 justify-end">
-            <button onClick={resetForm} className="px-4 py-2 border border-rule text-ink-soft hover:text-ink rounded text-sm font-mono uppercase tracking-widest transition-colors" disabled={isSaving}>
-              Batal
-            </button>
-            <button
-              onClick={handleSave}
-              disabled={isSaving || !formName.trim() || !formEmail.trim() || (!editingId && !formPassword.trim())}
-              className="px-4 py-2 bg-ink text-white hover:bg-ink-soft rounded text-sm font-mono uppercase tracking-widest transition-colors disabled:opacity-50 flex items-center gap-2"
-            >
-              {isSaving && <Loader2 size={12} className="animate-spin" />}
-              {editingId ? 'Simpan Perubahan' : 'Tambah Pengguna'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Delete Confirmation */}
-      {deleteConfirm && (
-        <div className="fixed inset-0 z-40 bg-black/30 flex items-center justify-center" onClick={() => setDeleteConfirm(null)}>
-          <div className="bg-white rounded-lg border border-rule shadow-xl p-6 max-w-sm w-full mx-4" onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-display font-bold text-lg text-ink mb-2">Hapus Pengguna?</h3>
-            <p className="text-sm text-ink-soft mb-6">
-              Pengguna &quot;{users.find((u) => u.id === deleteConfirm)?.name}&quot; akan dihapus secara permanen.
-            </p>
-            <div className="flex gap-2 justify-end">
-              <button onClick={() => setDeleteConfirm(null)} className="px-4 py-2 border border-rule text-ink-soft rounded text-sm font-mono uppercase tracking-widest transition-colors">
-                Batal
-              </button>
-              <button onClick={() => handleDelete(deleteConfirm)} className="px-4 py-2 bg-red-600 text-white hover:bg-red-700 rounded text-sm font-mono uppercase tracking-widest transition-colors">
-                Hapus
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Filter bar */}
+      <div className="flex flex-wrap gap-3 mb-5">
+        <input
+          type="text"
+          value={searchQ}
+          onChange={e => setSearchQ(e.target.value)}
+          placeholder="Cari nama, email, username..."
+          className="border border-rule rounded px-3 py-1.5 text-sm font-sans focus:outline-none focus:ring-1 focus:ring-accent flex-1 min-w-[200px] max-w-xs"
+        />
+        <select value={filterRole} onChange={e => setFilterRole(e.target.value as UserRole | 'all')} className="border border-rule rounded px-3 py-1.5 text-sm font-sans focus:outline-none focus:ring-1 focus:ring-accent">
+          <option value="all">Semua Role</option>
+          {ROLES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
+        </select>
+        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value as 'all'|'active'|'inactive')} className="border border-rule rounded px-3 py-1.5 text-sm font-sans focus:outline-none focus:ring-1 focus:ring-accent">
+          <option value="all">Semua Status</option>
+          <option value="active">Aktif</option>
+          <option value="inactive">Nonaktif</option>
+        </select>
+      </div>
 
       {/* Table */}
       <div className="bg-white rounded-lg border border-rule shadow-sm overflow-hidden min-h-[300px] flex flex-col">
@@ -309,78 +279,99 @@ export default function PenggunaPage() {
             </div>
             <h3 className="text-lg font-display font-bold text-ink mb-2">Gagal memuat data</h3>
             <p className="text-ink-muted text-sm mb-4">{error}</p>
-            <button
-              onClick={fetchUsers}
-              className="px-4 py-2 bg-ink text-white rounded text-sm hover:bg-ink-soft transition-colors"
-            >
-              Coba Lagi
+            <button onClick={fetchUsers} className="flex items-center gap-2 px-4 py-2 bg-ink text-white rounded text-sm hover:bg-ink-soft transition-colors">
+              <RefreshCw size={14} /> Coba Lagi
             </button>
           </div>
-        ) : users.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center py-16">
-            <p className="text-ink-muted font-sans text-sm">Belum ada pengguna.</p>
-            <p className="text-ink-muted font-sans text-xs mt-1">Klik &quot;Tambah Pengguna&quot; untuk memulai.</p>
+        ) : filtered.length === 0 ? (
+          <div className="flex-1 flex flex-col items-center justify-center py-16 text-center">
+            <p className="text-ink-muted font-sans text-sm">
+              {searchQ || filterRole !== 'all' || filterStatus !== 'all' ? 'Tidak ada pengguna yang sesuai filter.' : 'Belum ada pengguna.'}
+            </p>
           </div>
         ) : (
           <table className="min-w-full divide-y divide-rule">
             <thead className="bg-paper-warm/50">
               <tr>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-mono text-ink-muted uppercase tracking-wider">Nama</th>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-mono text-ink-muted uppercase tracking-wider">Email</th>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-mono text-ink-muted uppercase tracking-wider">Role</th>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-mono text-ink-muted uppercase tracking-wider">Status</th>
-                <th scope="col" className="relative px-6 py-3"><span className="sr-only">Aksi</span></th>
+                <th className="px-6 py-3 text-left text-xs font-mono text-ink-muted uppercase tracking-wider">Pengguna</th>
+                <th className="px-6 py-3 text-left text-xs font-mono text-ink-muted uppercase tracking-wider">Email</th>
+                <th className="px-6 py-3 text-left text-xs font-mono text-ink-muted uppercase tracking-wider">Role</th>
+                <th className="px-6 py-3 text-left text-xs font-mono text-ink-muted uppercase tracking-wider">Status</th>
+                <th className="px-6 py-3 text-left text-xs font-mono text-ink-muted uppercase tracking-wider">Bergabung</th>
+                <th className="relative px-6 py-3"><span className="sr-only">Aksi</span></th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-rule">
-              {users.map((user) => (
-                <tr key={user.id} className="hover:bg-paper-warm/20 transition-colors">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-paper-dark flex items-center justify-center text-xs font-mono text-ink-soft">
-                        {user.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}
+              {filtered.map(user => {
+                const isSelf = user.id === currentUser?.id;
+                return (
+                  <tr key={user.id} className={`hover:bg-paper-warm/20 transition-colors ${!user.isActive ? 'opacity-60' : ''}`}>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-mono font-bold ${user.isActive ? 'bg-paper-dark text-ink-soft' : 'bg-gray-100 text-gray-400'}`}>
+                          {initials(user.displayName)}
+                        </div>
+                        <div>
+                          <span className="text-sm font-semibold text-ink">{user.displayName}</span>
+                          {user.username && <p className="text-[10px] text-ink-muted font-mono">@{user.username}</p>}
+                          {isSelf && <span className="text-[9px] bg-accent/20 text-accent font-mono px-1 rounded ml-1">Anda</span>}
+                        </div>
                       </div>
-                      <span className="text-sm font-semibold text-ink">{user.name}</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className="text-sm text-ink-soft font-mono">{user.email}</span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-2 py-1 text-[10px] font-mono tracking-wider uppercase rounded ${getRoleBadge(user.role)}`}>
-                      {user.role}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <button
-                      onClick={() => toggleStatus(user)}
-                      className={`inline-flex items-center gap-1 px-2 py-1 text-[10px] font-mono tracking-wider uppercase rounded transition-colors ${
-                        user.status === 'active'
-                          ? 'bg-green-100 text-green-800 hover:bg-green-200'
-                          : 'bg-red-100 text-red-800 hover:bg-red-200'
-                      }`}
-                    >
-                      {user.status === 'active' ? <UserCheck size={12} /> : <UserX size={12} />}
-                      {user.status === 'active' ? 'Aktif' : 'Nonaktif'}
-                    </button>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <div className="flex items-center justify-end space-x-3 text-ink-muted">
-                      <button onClick={() => handleEdit(user)} className="hover:text-accent transition-colors" title="Edit">
-                        <Pencil size={16} />
-                      </button>
-                      <button onClick={() => setDeleteConfirm(user.id)} className="hover:text-red-600 transition-colors" title="Hapus">
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className="text-sm text-ink-soft font-mono">{user.email}</span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`px-2 py-0.5 text-[10px] font-mono tracking-wider uppercase rounded font-bold ${roleColor(user.role)}`}>
+                        {roleLabel(user.role)}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono tracking-wider uppercase rounded font-bold ${user.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-500'}`}>
+                        {user.isActive ? <UserCheck size={10} /> : <UserX size={10} />}
+                        {user.isActive ? 'Aktif' : 'Nonaktif'}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className="text-xs text-ink-muted font-mono">
+                        {user.createdAt ? new Date(user.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      <div className="flex items-center justify-end space-x-2 text-ink-muted">
+                        <button onClick={() => openEdit(user)} className="hover:text-accent transition-colors p-1" title="Edit">
+                          <Pencil size={15} />
+                        </button>
+                        {user.isActive ? (
+                          <button
+                            onClick={() => !isSelf && setDeactivateTarget(user)}
+                            disabled={isSelf}
+                            className="hover:text-amber-600 transition-colors p-1 disabled:opacity-30 disabled:cursor-not-allowed"
+                            title={isSelf ? 'Tidak bisa menonaktifkan akun sendiri' : 'Nonaktifkan'}
+                          >
+                            <UserX size={15} />
+                          </button>
+                        ) : (
+                          <button onClick={() => handleReactivate(user)} className="hover:text-green-600 transition-colors p-1" title="Aktifkan kembali">
+                            <UserCheck size={15} />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}
       </div>
+
+      {/* Summary */}
+      {!loading && users.length > 0 && (
+        <p className="text-xs text-ink-muted font-mono mt-3 uppercase tracking-widest">
+          Total: {users.length} pengguna &middot; {users.filter(u => u.isActive).length} aktif &middot; {filtered.length} ditampilkan
+        </p>
+      )}
     </div>
   );
 }
-

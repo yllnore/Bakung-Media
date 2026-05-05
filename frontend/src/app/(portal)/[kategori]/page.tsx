@@ -2,7 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight, Clock, Star } from "lucide-react";
-import { fetchApi } from "@/lib/api";
+import { getCategoryArticles } from "@/lib/supabase/public-api";
 import ArticleImage from "@/components/public/ArticleImage";
 
 const KATEGORI_META: Record<string, { title: string; desc: string }> = {
@@ -15,37 +15,10 @@ const KATEGORI_META: Record<string, { title: string; desc: string }> = {
   feature: { title: "Feature", desc: "Liputan mendalam dengan perspektif humanis dan narasi yang kuat." },
 };
 
-async function getCategoryArticles(categorySlug: string) {
-  try {
-    const res = await fetchApi(`/articles?categorySlug=${categorySlug}&limit=12`);
-    return res.data;
-  } catch (error) {
-    console.error("Fetch category articles failed, using fallback:", error);
-    return [
-      {
-        id: "1",
-        title: "Menyusuri Lanskap Digital: Era Baru Jurnalisme",
-        excerpt: "Bagaimana media adaptasi dengan disrupsi teknologi.",
-        slug: "era-baru-jurnalisme",
-        category: { name: "Teknologi", slug: "teknologi" },
-        publishedAt: new Date().toISOString(),
-      },
-       {
-        id: "2",
-         title: "Membongkar Mitos Produktivitas di Era Kerja Hybrid",
-         excerpt: "Sebuah tinjauan komprehensif tentang bagaimana perusahaan.",
-         slug: "mitos-produktivitas",
-         category: { name: "Opini", slug: "opini" },
-         publishedAt: new Date().toISOString(),
-      }
-    ];
-  }
-}
-
 export async function generateMetadata({ params }: { params: Promise<{ kategori: string }> }): Promise<Metadata> {
   const { kategori } = await params;
   const meta = KATEGORI_META[kategori] || { title: kategori.charAt(0).toUpperCase() + kategori.slice(1), desc: "Kumpulan artikel terbaru." };
-  
+
   return {
     title: `${meta.title} | Bakung Media`,
     description: meta.desc,
@@ -83,29 +56,29 @@ export default async function CategoryPage({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {articles.map((article: any) => (
             <article key={article.id} className="group cursor-pointer flex flex-col space-y-4">
-               <Link href={`/${article.category?.slug || kategori}/${article.slug}`} className="relative aspect-[16/9] bg-gray-200 overflow-hidden rounded-md block">
-                  <ArticleImage
-                    image={article.featuredImage}
-                    alt={article.title}
-                    aspectRatio="aspect-[16/9]"
-                    className="group-hover:scale-105 transition-transform duration-500"
-                  />
-                </Link>
+              <Link href={`/${article.category?.slug || kategori}/${article.slug}`} className="relative aspect-[16/9] bg-gray-200 overflow-hidden rounded-md block">
+                <ArticleImage
+                  image={article.featuredImage}
+                  alt={article.title}
+                  aspectRatio="aspect-[16/9]"
+                  className="group-hover:scale-105 transition-transform duration-500"
+                />
+              </Link>
               <div className="flex flex-col flex-1">
                 <div className="flex items-center space-x-2 text-xs font-mono uppercase tracking-widest text-ink-muted mb-2">
                   <span className="text-accent">{meta.title}</span>
                   <span>•</span>
                   <span>
-                    {article.publishedAt 
+                    {article.publishedAt
                       ? new Date(article.publishedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
                       : new Date(article.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
                     }
                   </span>
                 </div>
                 <h3 className="text-lg font-display font-bold text-ink mb-2 group-hover:text-accent transition-colors leading-tight break-words">
-                   <Link href={`/${kategori}/${article.slug}`}>
-                      {article.title}
-                   </Link>
+                  <Link href={`/${kategori}/${article.slug}`}>
+                    {article.title}
+                  </Link>
                 </h3>
                 <p className="text-sm text-ink-soft line-clamp-2">
                   {article.excerpt}

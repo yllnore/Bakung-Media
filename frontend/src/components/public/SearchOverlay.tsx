@@ -13,7 +13,7 @@ type Article = {
   publishedAt: string;
 };
 
-import { fetchApi } from '@/lib/api';
+import { searchArticles } from '@/lib/supabase/public-api';
 
 interface SearchOverlayProps {
   isOpen: boolean;
@@ -55,8 +55,8 @@ export default function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
     debounceTimer.current = setTimeout(async () => {
       setIsLoading(true);
       try {
-        const res = await fetchApi(`/articles?search=${encodeURIComponent(query)}&limit=10`);
-        setResults(res.data || []);
+        const res = await searchArticles(query, 10);
+        setResults(res || []);
       } catch (err) {
         console.error("Search error", err);
         setResults([]);
