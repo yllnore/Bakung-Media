@@ -843,6 +843,7 @@ export async function getCategoriesAdmin(): Promise<CategoryItem[]> {
   if (!checkSupabase()) return [];
 
   // Fetch categories with article count via subquery
+  // We filter articles.deleted_at=is.null to only count active articles
   const { data, error } = await supabase
     .from('categories')
     .select(`
@@ -850,12 +851,13 @@ export async function getCategoriesAdmin(): Promise<CategoryItem[]> {
       articles:articles(id)
     `)
     .is('deleted_at', null)
+    .is('articles.deleted_at', null)
     .order('sort_order', { ascending: true })
     .order('name', { ascending: true });
 
   if (error || !data) {
     // Retry without deleted_at filter if column missing
-    if (error?.code === '42703') {
+    if (error?.code === '42703' || error?.message?.includes('deleted_at')) {
       const { data: d2, error: e2 } = await supabase
         .from('categories')
         .select('id, name, slug, description, sort_order, is_active, created_at, articles:articles(id)')
