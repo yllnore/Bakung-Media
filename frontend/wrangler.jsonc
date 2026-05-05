@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "main": ".open-next/worker.js",
-  "name": "frontend",
+  "name": "bakung-media",
   "compatibility_date": "2026-05-05",
   "compatibility_flags": [
     "nodejs_compat"
@@ -13,7 +13,7 @@
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "frontend"
+      "service": "bakung-media"
     }
   ],
   "images": {
