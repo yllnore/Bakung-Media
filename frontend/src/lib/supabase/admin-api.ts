@@ -51,46 +51,6 @@ function checkSupabase(): boolean {
   return true;
 }
 
-function stringifySafe(value: unknown) {
-  try {
-    if (value instanceof Error) {
-      const errorObject: Record<string, unknown> = {
-        name: value.name,
-        message: value.message,
-        stack: value.stack,
-      };
-
-      for (const key of Reflect.ownKeys(value)) {
-        errorObject[String(key)] = (value as any)[key as any];
-      }
-
-      return JSON.stringify(errorObject, null, 2);
-    }
-
-    if (typeof value === "object" && value !== null) {
-      const objectValue = value as Record<string, unknown>;
-      const plain: Record<string, unknown> = {};
-
-      for (const key of Reflect.ownKeys(objectValue)) {
-        plain[String(key)] = (objectValue as any)[key as any];
-      }
-
-      return JSON.stringify(
-        {
-          ...plain,
-          fallbackString: String(value),
-        },
-        null,
-        2
-      );
-    }
-
-    return String(value);
-  } catch (error) {
-    return `Failed to stringify error: ${String(error)}`;
-  }
-}
-
 function mapArticle(row: any): DashboardArticle {
   return {
     id: row.id,
@@ -563,8 +523,6 @@ export async function uploadMediaToSupabase(
   const { data: { user: authUser }, error: authError } = await supabase.auth.getUser();
   if (authError || !authUser?.email) return { error: 'Silakan login kembali.' };
   
-  console.log(`[admin-api] upload attempt by authUser: ${JSON.stringify({ id: authUser.id, email: authUser.email })}`);
-
   // Fetch public profile because media.uploaded_by points to public.users(id)
   const { data: profile, error: profileError } = await supabase
     .from('users')
@@ -573,32 +531,26 @@ export async function uploadMediaToSupabase(
     .single();
 
   if (profileError || !profile) {
-    console.error(`[admin-api] profile not found for email: ${authUser.email}`, profileError);
-    return { error: `Profil admin tidak ditemukan di public.users untuk email: ${authUser.email}` };
+    console.error(`[admin-api] Profile not found for email: ${authUser.email}`, profileError);
+    return { error: `Profil admin tidak ditemukan di database untuk: ${authUser.email}` };
   }
 
-  console.log(`[admin-api] using public profile id: ${profile.id}`);
-
   const ext = file.name.split('.').pop() ?? 'jpg';
-  // Use a clean path in bucket
   const storagePath = `uploads/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
 
   // 1. Upload to Storage
-  console.log(`[admin-api] uploading to bucket "media" path: ${storagePath}`);
   const { error: storageError } = await supabase.storage
     .from('media')
     .upload(storagePath, file, { cacheControl: '3600', upsert: false });
 
   if (storageError) {
-    const errText = stringifySafe(storageError);
-    console.error(`[admin-api] storage upload failed stringified:\n${errText}`);
+    console.error('[admin-api] Storage upload failed:', storageError);
     return { error: `Gagal upload ke storage: ${storageError.message}` };
   }
 
   // 2. Get public URL
   const { data: urlData } = supabase.storage.from('media').getPublicUrl(storagePath);
   const publicUrl = urlData.publicUrl;
-  console.log(`[admin-api] storage success. publicUrl: ${publicUrl}`);
 
   // 3. Insert into media table
   const insertData: any = {
@@ -614,8 +566,6 @@ export async function uploadMediaToSupabase(
     uploaded_by: profile.id,
   };
 
-  console.log(`[admin-api] media insert payload:\n${JSON.stringify(insertData, null, 2)}`);
-
   const { data: mediaRecord, error: insertError } = await supabase
     .from('media')
     .insert(insertData)
@@ -623,30 +573,19 @@ export async function uploadMediaToSupabase(
     .single();
 
   if (insertError) {
-    const insertErrorText = stringifySafe(insertError);
-    console.error(`[admin-api] media insert failed stringified:\n${insertErrorText}`);
+    console.error('[admin-api] Media insert failed:', insertError);
     
     // Cleanup storage if DB record fails to avoid orphan files
-    console.warn(`[admin-api] cleaning up storage path due to DB failure: ${storagePath}`);
     await supabase.storage.from('media').remove([storagePath]);
 
-    // Force visible error in dev overlay
     throw new Error(
-      `[admin-api] media insert failed
-Message: ${insertError.message ?? "-"}
-Code: ${insertError.code ?? "-"}
-Details: ${insertError.details ?? "-"}
-Hint: ${insertError.hint ?? "-"}
-Payload: ${JSON.stringify(insertData, null, 2)}
-Raw: ${insertErrorText}`
+      `Gagal simpan metadata media: ${insertError.message} (Code: ${insertError.code})`
     );
   }
 
   if (!mediaRecord) {
     return { error: 'Gagal mendapatkan data media setelah simpan.' };
   }
-
-  console.log(`[admin-api] media upload success. ID: ${mediaRecord.id}`);
 
   return {
     id: mediaRecord.id,
