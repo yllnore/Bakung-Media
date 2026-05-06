@@ -11,16 +11,17 @@ function checkSupabase() {
   return true;
 }
 
+// Helper: returns a timestamp slightly in the future to account for clock drift
+function nowWithBuffer(minutesAhead = 5): string {
+  const t = new Date();
+  t.setMinutes(t.getMinutes() + minutesAhead);
+  return t.toISOString();
+}
+
 // Helper to fetch latest published articles
 export async function getLatestArticles(limit: number = 7) {
   if (!checkSupabase()) return [];
 
-  // Use a 5-minute buffer for clock drift
-  const now = new Date();
-  now.setMinutes(now.getMinutes() + 5);
-  const futureBuffer = now.toISOString();
-
-  console.log('[public-api] getLatestArticles fetching...');
   const { data, error } = await supabase
     .from('articles')
     .select(`
@@ -29,9 +30,9 @@ export async function getLatestArticles(limit: number = 7) {
       author:users(id, display_name, avatar_url),
       featuredImage:media(id, url, alt_text, caption)
     `)
-    .ilike('status', 'published')
+    .eq('status', 'published')
     .is('deleted_at', null)
-    .lte('published_at', futureBuffer)
+    .lte('published_at', nowWithBuffer())
     .order('published_at', { ascending: false })
     .limit(limit);
 
@@ -40,7 +41,7 @@ export async function getLatestArticles(limit: number = 7) {
     return [];
   }
 
-  console.log(`[public-api] getLatestArticles found ${data?.length || 0} articles`);
+  console.log(`[public-api] getLatestArticles found ${data?.length ?? 0} articles`);
   return data.map(mapArticleData);
 }
 
@@ -58,13 +59,13 @@ export async function getPopularArticles(limit: number = 4) {
     `)
     .eq('status', 'published')
     .is('deleted_at', null)
-    .lte('published_at', new Date().toISOString())
+    .lte('published_at', nowWithBuffer())
     .order('view_count', { ascending: false })
     .order('published_at', { ascending: false })
     .limit(limit);
 
   if (error) {
-    console.error('Failed to fetch popular articles from Supabase:', error);
+    console.error('[public-api] getPopularArticles error:', error);
     return [];
   }
 
@@ -75,22 +76,16 @@ export async function getPopularArticles(limit: number = 4) {
 export async function getCategoryArticles(categorySlug: string, limit: number = 3) {
   if (!checkSupabase()) return [];
 
-  console.log(`[public-api] getCategoryArticles for slug: ${categorySlug}`);
   const { data: categoryData } = await supabase
     .from('categories')
     .select('id')
-    .ilike('slug', categorySlug)
+    .eq('slug', categorySlug)
     .single();
 
   if (!categoryData) {
-    console.warn(`[public-api] Category not found for slug: ${categorySlug}`);
+    console.warn(`[public-api] Category not found for slug: "${categorySlug}"`);
     return [];
   }
-
-  // Use a 5-minute buffer for clock drift
-  const now = new Date();
-  now.setMinutes(now.getMinutes() + 5);
-  const futureBuffer = now.toISOString();
 
   const { data, error } = await supabase
     .from('articles')
@@ -101,18 +96,18 @@ export async function getCategoryArticles(categorySlug: string, limit: number = 
       featuredImage:media(id, url, alt_text, caption)
     `)
     .eq('category_id', categoryData.id)
-    .ilike('status', 'published')
+    .eq('status', 'published')
     .is('deleted_at', null)
-    .lte('published_at', futureBuffer)
+    .lte('published_at', nowWithBuffer())
     .order('published_at', { ascending: false })
     .limit(limit);
 
   if (error) {
-    console.error(`[public-api] getCategoryArticles error for ${categorySlug}:`, error);
+    console.error(`[public-api] getCategoryArticles error for "${categorySlug}":`, error);
     return [];
   }
 
-  console.log(`[public-api] getCategoryArticles found ${data?.length || 0} articles for ${categorySlug}`);
+  console.log(`[public-api] getCategoryArticles found ${data?.length ?? 0} for "${categorySlug}"`);
   return data.map(mapArticleData);
 }
 
@@ -120,12 +115,6 @@ export async function getCategoryArticles(categorySlug: string, limit: number = 
 export async function getArticleBySlug(slug: string) {
   if (!checkSupabase()) return null;
 
-  // Use a 5-minute buffer for clock drift
-  const now = new Date();
-  now.setMinutes(now.getMinutes() + 5);
-  const futureBuffer = now.toISOString();
-
-  console.log(`[public-api] getArticleBySlug fetching: ${slug}`);
   const { data, error } = await supabase
     .from('articles')
     .select(`
@@ -135,14 +124,14 @@ export async function getArticleBySlug(slug: string) {
       featuredImage:media(id, url, alt_text, caption)
     `)
     .eq('slug', slug)
-    .ilike('status', 'published')
+    .eq('status', 'published')
     .is('deleted_at', null)
-    .lte('published_at', futureBuffer)
+    .lte('published_at', nowWithBuffer())
     .single();
 
   if (error || !data) {
-    if (error?.code !== 'PGRST116') { // not found error
-      console.error(`[public-api] getArticleBySlug error for ${slug}:`, error);
+    if (error?.code !== 'PGRST116') {
+      console.error(`[public-api] getArticleBySlug error for "${slug}":`, error);
     }
     return null;
   }
@@ -154,11 +143,6 @@ export async function getArticleBySlug(slug: string) {
 export async function searchArticles(query: string, limit: number = 10) {
   if (!checkSupabase()) return [];
 
-  // Use a 5-minute buffer for clock drift
-  const now = new Date();
-  now.setMinutes(now.getMinutes() + 5);
-  const futureBuffer = now.toISOString();
-
   const { data, error } = await supabase
     .from('articles')
     .select(`
@@ -167,9 +151,9 @@ export async function searchArticles(query: string, limit: number = 10) {
       author:users(id, display_name, avatar_url),
       featuredImage:media(id, url, alt_text, caption)
     `)
-    .ilike('status', 'published')
+    .eq('status', 'published')
     .is('deleted_at', null)
-    .lte('published_at', futureBuffer)
+    .lte('published_at', nowWithBuffer())
     .ilike('title', `%${query}%`)
     .order('published_at', { ascending: false })
     .limit(limit);
@@ -217,7 +201,7 @@ export async function incrementArticleView(id: string) {
 // Map database column names to frontend camelCase expected properties
 function mapArticleData(row: any) {
   if (!row) return row;
-  
+
   const mapped: any = {
     ...row,
     authorId: row.author_id,
