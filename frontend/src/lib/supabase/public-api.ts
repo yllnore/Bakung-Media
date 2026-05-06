@@ -3,7 +3,9 @@ import { supabase, isSupabaseConfigured } from './client';
 // Helper to check if supabase is ready
 function checkSupabase() {
   if (!isSupabaseConfigured) {
-    console.error("Missing Supabase environment variables! Ensure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are set in your .env.local file.");
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    console.error(`[public-api] Supabase NOT configured! URL: ${url ? 'present' : 'MISSING'}, Key: ${key ? 'present' : 'MISSING'}`);
     return false;
   }
   return true;
@@ -13,6 +15,12 @@ function checkSupabase() {
 export async function getLatestArticles(limit: number = 7) {
   if (!checkSupabase()) return [];
 
+  // Use a 5-minute buffer for clock drift
+  const now = new Date();
+  now.setMinutes(now.getMinutes() + 5);
+  const futureBuffer = now.toISOString();
+
+  console.log('[public-api] getLatestArticles fetching...');
   const { data, error } = await supabase
     .from('articles')
     .select(`
@@ -21,17 +29,18 @@ export async function getLatestArticles(limit: number = 7) {
       author:users(id, display_name, avatar_url),
       featuredImage:media(id, url, alt_text, caption)
     `)
-    .eq('status', 'published')
+    .ilike('status', 'published')
     .is('deleted_at', null)
-    .lte('published_at', new Date().toISOString())
+    .lte('published_at', futureBuffer)
     .order('published_at', { ascending: false })
     .limit(limit);
 
   if (error) {
-    console.error('Failed to fetch latest articles from Supabase:', error);
+    console.error('[public-api] getLatestArticles error:', error);
     return [];
   }
 
+  console.log(`[public-api] getLatestArticles found ${data?.length || 0} articles`);
   return data.map(mapArticleData);
 }
 
@@ -66,13 +75,22 @@ export async function getPopularArticles(limit: number = 4) {
 export async function getCategoryArticles(categorySlug: string, limit: number = 3) {
   if (!checkSupabase()) return [];
 
+  console.log(`[public-api] getCategoryArticles for slug: ${categorySlug}`);
   const { data: categoryData } = await supabase
     .from('categories')
     .select('id')
-    .eq('slug', categorySlug)
+    .ilike('slug', categorySlug)
     .single();
 
-  if (!categoryData) return [];
+  if (!categoryData) {
+    console.warn(`[public-api] Category not found for slug: ${categorySlug}`);
+    return [];
+  }
+
+  // Use a 5-minute buffer for clock drift
+  const now = new Date();
+  now.setMinutes(now.getMinutes() + 5);
+  const futureBuffer = now.toISOString();
 
   const { data, error } = await supabase
     .from('articles')
@@ -83,17 +101,18 @@ export async function getCategoryArticles(categorySlug: string, limit: number = 
       featuredImage:media(id, url, alt_text, caption)
     `)
     .eq('category_id', categoryData.id)
-    .eq('status', 'published')
+    .ilike('status', 'published')
     .is('deleted_at', null)
-    .lte('published_at', new Date().toISOString())
+    .lte('published_at', futureBuffer)
     .order('published_at', { ascending: false })
     .limit(limit);
 
   if (error) {
-    console.error(`Failed to fetch articles for category ${categorySlug}:`, error);
+    console.error(`[public-api] getCategoryArticles error for ${categorySlug}:`, error);
     return [];
   }
 
+  console.log(`[public-api] getCategoryArticles found ${data?.length || 0} articles for ${categorySlug}`);
   return data.map(mapArticleData);
 }
 
@@ -101,6 +120,12 @@ export async function getCategoryArticles(categorySlug: string, limit: number = 
 export async function getArticleBySlug(slug: string) {
   if (!checkSupabase()) return null;
 
+  // Use a 5-minute buffer for clock drift
+  const now = new Date();
+  now.setMinutes(now.getMinutes() + 5);
+  const futureBuffer = now.toISOString();
+
+  console.log(`[public-api] getArticleBySlug fetching: ${slug}`);
   const { data, error } = await supabase
     .from('articles')
     .select(`
@@ -110,14 +135,14 @@ export async function getArticleBySlug(slug: string) {
       featuredImage:media(id, url, alt_text, caption)
     `)
     .eq('slug', slug)
-    .eq('status', 'published')
+    .ilike('status', 'published')
     .is('deleted_at', null)
-    .lte('published_at', new Date().toISOString())
+    .lte('published_at', futureBuffer)
     .single();
 
   if (error || !data) {
     if (error?.code !== 'PGRST116') { // not found error
-      console.error(`Failed to fetch article ${slug}:`, error);
+      console.error(`[public-api] getArticleBySlug error for ${slug}:`, error);
     }
     return null;
   }
@@ -129,6 +154,11 @@ export async function getArticleBySlug(slug: string) {
 export async function searchArticles(query: string, limit: number = 10) {
   if (!checkSupabase()) return [];
 
+  // Use a 5-minute buffer for clock drift
+  const now = new Date();
+  now.setMinutes(now.getMinutes() + 5);
+  const futureBuffer = now.toISOString();
+
   const { data, error } = await supabase
     .from('articles')
     .select(`
@@ -137,15 +167,15 @@ export async function searchArticles(query: string, limit: number = 10) {
       author:users(id, display_name, avatar_url),
       featuredImage:media(id, url, alt_text, caption)
     `)
-    .eq('status', 'published')
+    .ilike('status', 'published')
     .is('deleted_at', null)
-    .lte('published_at', new Date().toISOString())
+    .lte('published_at', futureBuffer)
     .ilike('title', `%${query}%`)
     .order('published_at', { ascending: false })
     .limit(limit);
 
   if (error) {
-    console.error('Failed to search articles:', error);
+    console.error('[public-api] searchArticles error:', error);
     return [];
   }
 

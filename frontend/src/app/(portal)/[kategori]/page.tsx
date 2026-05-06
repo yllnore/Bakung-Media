@@ -25,6 +25,8 @@ export async function generateMetadata({ params }: { params: Promise<{ kategori:
   };
 }
 
+export const dynamic = "force-dynamic";
+
 export default async function CategoryPage({
   params,
 }: {

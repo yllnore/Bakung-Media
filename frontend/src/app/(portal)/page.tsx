@@ -9,6 +9,8 @@ export const metadata: Metadata = {
   description: "Portal berita digital yang menyajikan informasi mendalam, akurat, dan terpercaya.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function Home() {
   const latestArticles = await getLatestArticles(7);
   const popularArticles = await getPopularArticles(4);
