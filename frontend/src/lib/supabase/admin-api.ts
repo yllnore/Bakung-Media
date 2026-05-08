@@ -850,12 +850,18 @@ export async function getCategoriesAdmin(): Promise<{ categories: CategoryItem[]
       .order('sort_order', { ascending: true })
       .order('name', { ascending: true });
 
+    // Debugging production
+    console.log('[DEBUG] getCategoriesAdmin - cats raw:', cats);
     if (catError) {
-      console.error('[admin-api] getCategoriesAdmin (cats) error:', catError);
-      return { categories: [], error: 'Gagal memuat kategori dari database.' };
+      console.error('[DEBUG] getCategoriesAdmin (cats) error:', catError);
+      return { categories: [], error: `Gagal memuat kategori dari database: ${catError.message}` };
     }
 
-    if (!cats || cats.length === 0) return { categories: [], error: null };
+    if (!cats || cats.length === 0) {
+      const { data: { session } } = await supabase.auth.getSession();
+      console.warn('[DEBUG] getCategoriesAdmin - cats is empty. User session:', session?.user?.email || 'No Session');
+      return { categories: [], error: null };
+    }
 
     // 2. Fetch article counts separately to avoid complex joins failing the whole query
     const { data: articles, error: artError } = await supabase
