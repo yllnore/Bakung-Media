@@ -35,9 +35,13 @@ export default function KategoriPage() {
   const fetchCategories = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const data = await getCategoriesAdmin();
-    setCategories(data);
-    // If got empty + no error, check if it's a real empty or an RLS issue
+    const { categories: data, error: err } = await getCategoriesAdmin();
+    if (err) {
+      setError(err);
+      showToast(err, 'error');
+    } else {
+      setCategories(data);
+    }
     setLoading(false);
   }, []);
 

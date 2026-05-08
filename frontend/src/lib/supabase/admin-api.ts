@@ -573,6 +573,7 @@ export async function uploadMediaToSupabase(
     alt_text: altText || file.name,
     mime_type: file.type,
     size: file.size,
+    storage_path: storagePath,
     path: storagePath,
     uploaded_by: profile.id,
   };
@@ -714,16 +715,16 @@ export interface MediaListItem {
   altText: string;
   createdAt: string;
   type: 'image' | 'document';
-  path: string | null;
+  storagePath: string | null;
 }
 
 export async function getMediaList(limit = 200): Promise<MediaListItem[]> {
   if (!checkSupabase()) return [];
 
-  // Attempt 1: Full query with optional columns (path, deleted_at)
+  // Attempt 1: Full query with optional columns (storage_path, deleted_at)
   const { data, error } = await supabase
     .from('media')
-    .select('id, filename, url, mime_type, size, alt_text, created_at, path, deleted_at')
+    .select('id, filename, url, mime_type, size, alt_text, created_at, storage_path, deleted_at')
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
     .limit(limit);
@@ -767,26 +768,26 @@ function mapMedia(m: any): MediaListItem {
     altText: m.alt_text ?? '',
     createdAt: m.created_at ?? '',
     type: mime.startsWith('image/') ? 'image' : 'document',
-    path: m.path ?? null,
+    storagePath: m.storage_path ?? null,
   };
 }
 
 /**
  * Delete a media record.
- * 1. Try to remove from Supabase Storage (if path known).
+ * 1. Try to remove from Supabase Storage (if storagePath known).
  * 2. Soft-delete via deleted_at, or hard-delete if column missing.
  */
 export async function deleteMedia(
   id: string,
-  path: string | null
+  storagePath: string | null
 ): Promise<{ error: string | null }> {
   if (!checkSupabase()) return { error: 'Supabase belum dikonfigurasi.' };
 
   // 1. Remove from Storage if we have a path
-  if (path) {
+  if (storagePath) {
     const { error: storageErr } = await supabase.storage
       .from('media')
-      .remove([path]);
+      .remove([storagePath]);
     if (storageErr) {
       // Non-fatal — continue to DB delete even if storage fails
       console.warn('[admin-api] storage remove warning:', storageErr.message);
@@ -837,37 +838,62 @@ export interface CategoryPayload {
   isActive?: boolean;
 }
 
-export async function getCategoriesAdmin(): Promise<CategoryItem[]> {
-  if (!checkSupabase()) return [];
+export async function getCategoriesAdmin(): Promise<{ categories: CategoryItem[]; error: string | null }> {
+  if (!checkSupabase()) return { categories: [], error: 'Supabase belum dikonfigurasi.' };
 
-  // Fetch categories with article count via subquery
-  // We filter articles.deleted_at=is.null to only count active articles
-  const { data, error } = await supabase
-    .from('categories')
-    .select(`
-      id, name, slug, description, sort_order, is_active, created_at,
-      articles:articles(id)
-    `)
-    .is('deleted_at', null)
-    .is('articles.deleted_at', null)
-    .order('sort_order', { ascending: true })
-    .order('name', { ascending: true });
+  try {
+    // 1. Fetch all categories
+    const { data: cats, error: catError } = await supabase
+      .from('categories')
+      .select('id, name, slug, description, sort_order, is_active, created_at')
+      .is('deleted_at', null)
+      .order('sort_order', { ascending: true })
+      .order('name', { ascending: true });
 
-  if (error || !data) {
-    // Retry without deleted_at filter if column missing
-    if (error?.code === '42703' || error?.message?.includes('deleted_at')) {
-      const { data: d2, error: e2 } = await supabase
-        .from('categories')
-        .select('id, name, slug, description, sort_order, is_active, created_at, articles:articles(id)')
-        .order('name', { ascending: true });
-      if (e2 || !d2) { console.error('[admin-api] getCategoriesAdmin error:', e2); return []; }
-      return d2.map(mapCategory);
+    if (catError) {
+      console.error('[admin-api] getCategoriesAdmin (cats) error:', catError);
+      return { categories: [], error: 'Gagal memuat kategori dari database.' };
     }
-    console.error('[admin-api] getCategoriesAdmin error:', error);
-    return [];
-  }
 
-  return data.map(mapCategory);
+    if (!cats || cats.length === 0) return { categories: [], error: null };
+
+    // 2. Fetch article counts separately to avoid complex joins failing the whole query
+    const { data: articles, error: artError } = await supabase
+      .from('articles')
+      .select('id, category_id')
+      .is('deleted_at', null);
+
+    if (artError) {
+      console.warn('[admin-api] getCategoriesAdmin (articles) warning:', artError.message);
+      // Don't fail the whole request, just set counts to 0
+    }
+
+    // 3. Map counts
+    const countMap: Record<string, number> = {};
+    if (articles) {
+      articles.forEach((a: any) => {
+        if (a.category_id) {
+          countMap[a.category_id] = (countMap[a.category_id] || 0) + 1;
+        }
+      });
+    }
+
+    const categories = cats.map((c: any) => ({
+      id: c.id,
+      name: c.name,
+      slug: c.slug,
+      description: c.description ?? '',
+      sortOrder: c.sort_order ?? 0,
+      isActive: c.is_active ?? true,
+      createdAt: c.created_at ?? '',
+      articleCount: countMap[c.id] || 0,
+    }));
+
+    return { categories, error: null };
+  } catch (err: any) {
+    console.error('[admin-api] getCategoriesAdmin exception:', err);
+    return { categories: [], error: 'Terjadi kesalahan sistem saat memuat kategori.' };
+  }
 }
 
 function mapCategory(c: any): CategoryItem {
@@ -888,6 +914,12 @@ export async function createCategory(
 ): Promise<{ id: string } | { error: string }> {
   if (!checkSupabase()) return { error: 'Supabase belum dikonfigurasi.' };
 
+  // 1. Pre-validation: check slug
+  const taken = await isCategorySlugTaken(payload.slug);
+  if (taken) {
+    return { error: `Slug kategori "${payload.slug}" sudah digunakan. Gunakan slug lain atau edit kategori yang sudah ada.` };
+  }
+
   const now = new Date().toISOString();
   const { data, error } = await supabase
     .from('categories')
@@ -903,10 +935,15 @@ export async function createCategory(
     .select('id')
     .single();
 
-  if (error || !data) {
+  if (error) {
     console.error('[admin-api] createCategory error:', error);
-    return { error: error?.message ?? 'Gagal membuat kategori.' };
+    if (error.code === '23505') {
+      return { error: 'Gagal membuat kategori: Slug atau Nama sudah terdaftar.' };
+    }
+    return { error: error.message || 'Gagal membuat kategori.' };
   }
+
+  if (!data) return { error: 'Gagal mendapatkan ID kategori baru.' };
   return { id: data.id };
 }
 
