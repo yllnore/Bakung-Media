@@ -572,7 +572,6 @@ export async function uploadMediaToSupabase(
     original_name: file.name,
     alt_text: altText || file.name,
     mime_type: file.type,
-    file_size: file.size,
     size: file.size,
     storage_path: storagePath,
     path: storagePath,
@@ -712,7 +711,7 @@ export interface MediaListItem {
   filename: string;
   url: string;
   mimeType: string;
-  fileSize: number;
+  size: number;
   altText: string;
   createdAt: string;
   type: 'image' | 'document';
@@ -725,7 +724,7 @@ export async function getMediaList(limit = 200): Promise<MediaListItem[]> {
   // Attempt 1: Full query with optional columns (storage_path, deleted_at)
   const { data, error } = await supabase
     .from('media')
-    .select('id, filename, url, mime_type, file_size, alt_text, created_at, storage_path, deleted_at')
+    .select('id, filename, url, mime_type, size, alt_text, created_at, storage_path, deleted_at')
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
     .limit(limit);
@@ -738,7 +737,7 @@ export async function getMediaList(limit = 200): Promise<MediaListItem[]> {
       // Attempt 2: Basic query with guaranteed columns
       const { data: d2, error: e2 } = await supabase
         .from('media')
-        .select('id, filename, url, mime_type, file_size, alt_text, created_at')
+        .select('id, filename, url, mime_type, size, alt_text, created_at')
         .order('created_at', { ascending: false })
         .limit(limit);
 
@@ -765,7 +764,7 @@ function mapMedia(m: any): MediaListItem {
     filename: m.filename ?? '',
     url: m.url ?? '',
     mimeType: mime,
-    fileSize: m.file_size ?? 0,
+    size: m.size ?? 0,
     altText: m.alt_text ?? '',
     createdAt: m.created_at ?? '',
     type: mime.startsWith('image/') ? 'image' : 'document',

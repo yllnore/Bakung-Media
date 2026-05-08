@@ -270,7 +270,7 @@ export default function MediaLibraryPage() {
                     {item.filename}
                   </p>
                   <div className="flex justify-between items-center text-[9px] text-ink-muted font-mono uppercase tracking-tighter">
-                    <span>{formatSize(item.fileSize)}</span>
+                    <span>{formatSize(item.size)}</span>
                     <span>{new Date(item.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</span>
                   </div>
                 </div>
