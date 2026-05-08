@@ -11,6 +11,7 @@ import {
   uploadMediaToSupabase, updateArticle, getAdminMedia,
   type ArticleStatusValue, type AdminCategory,
 } from '@/lib/supabase/admin-api';
+import MediaPickerModal from '@/components/admin/MediaPickerModal';
 
 const VALID_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 const MAX_FILE_SIZE_MB = 5;
@@ -64,6 +65,7 @@ export default function EditArticlePage() {
 
   // UI
   const [isUploading, setIsUploading] = useState(false);
+  const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
   const [uploadError, setUploadError] = useState<string|null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [draftStatus, setDraftStatus] = useState('');
@@ -80,11 +82,16 @@ export default function EditArticlePage() {
 
   // Load article + support data
   useEffect(() => {
+    let mounted = true;
+    setLoading(true);
+    setFetchError(null);
+
     Promise.all([
       getArticleForEdit(articleId),
       getAdminCategories(),
       getAdminUsers(),
     ]).then(([article, cats, users]) => {
+      if (!mounted) return;
       setCategories(cats);
       setAuthors(users);
       if (!article) { setFetchError('Artikel tidak ditemukan atau sudah dihapus.'); return; }
@@ -105,8 +112,12 @@ export default function EditArticlePage() {
       setFeaturedImage(article.featuredImage ? { id: article.featuredImage.id, url: article.featuredImage.url, alt: article.featuredImage.alt } : null);
       setUpdatedAt(new Date().toISOString());
     }).catch(err => {
-      setFetchError(err.message || 'Gagal memuat artikel.');
-    }).finally(() => setLoading(false));
+      if (mounted) setFetchError(err.message || 'Gagal memuat artikel.');
+    }).finally(() => {
+      if (mounted) setLoading(false);
+    });
+
+    return () => { mounted = false; };
   }, [articleId]);
 
   // Draft recovery check (after load)
@@ -171,22 +182,30 @@ export default function EditArticlePage() {
     setUploadError(null);
     if (!VALID_IMAGE_TYPES.includes(file.type)) { setUploadError('Format tidak didukung. Gunakan JPG, PNG, atau WebP.'); return; }
     if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) { setUploadError(`Ukuran file terlalu besar. Maksimal ${MAX_FILE_SIZE_MB}MB.`); return; }
+    
     setIsUploading(true);
-    const result = await uploadMediaToSupabase(file, title || file.name);
-    setIsUploading(false);
-    if ('error' in result) { setUploadError(result.error); showToast(result.error, 'error'); return; }
-    setFeaturedImage({ id: result.id, url: result.url, alt: result.altText });
-    showToast('Gambar berhasil diunggah');
+    try {
+      const result = await uploadMediaToSupabase(file, title || file.name);
+      if ('error' in result) { 
+        setUploadError(result.error); 
+        showToast(result.error, 'error'); 
+        return; 
+      }
+      setFeaturedImage({ id: result.id, url: result.url, alt: result.altText });
+      showToast('Gambar berhasil diunggah');
+    } catch (err: any) {
+      console.error('[EditArticle] Upload failed:', err);
+      const msg = err.message || 'Gagal mengunggah gambar.';
+      setUploadError(msg);
+      showToast(msg, 'error');
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
   }, [title]);
 
-  const handleSelectFromMedia = async () => {
-    const media = await getAdminMedia(1);
-    if (media.length > 0) {
-      setFeaturedImage({ id: media[0].id, url: media[0].url, alt: media[0].altText || title });
-      showToast('Gambar dipilih dari Media Library');
-    } else {
-      showToast('Media library kosong.', 'error');
-    }
+  const handleSelectFromMedia = () => {
+    setIsMediaPickerOpen(true);
   };
 
   const handleSave = async (publishNow = false) => {
@@ -424,6 +443,17 @@ export default function EditArticlePage() {
           </div>
         </div>
       </div>
+
+      <MediaPickerModal
+        isOpen={isMediaPickerOpen}
+        onClose={() => setIsMediaPickerOpen(false)}
+        onSelect={(m) => {
+          setFeaturedImage({ id: m.id, url: m.url, alt: m.altText || title || m.filename });
+          setIsMediaPickerOpen(false);
+          showToast('Gambar dipilih');
+        }}
+        selectedId={featuredImage?.id}
+      />
     </div>
   );
 }

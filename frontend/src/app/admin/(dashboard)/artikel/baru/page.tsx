@@ -12,6 +12,7 @@ import {
   uploadMediaToSupabase, createArticle, generateSlug,
   type ArticleStatusValue, type AdminCategory,
 } from '@/lib/supabase/admin-api';
+import MediaPickerModal from '@/components/admin/MediaPickerModal';
 
 const VALID_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 const MAX_FILE_SIZE_MB = 5;
@@ -54,6 +55,7 @@ export default function ArticleEditor() {
 
   // UI state
   const [isUploading, setIsUploading] = useState(false);
+  const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
   const [uploadError, setUploadError] = useState<string|null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string|null>(null);
@@ -72,11 +74,25 @@ export default function ArticleEditor() {
 
   // Load categories + authors
   useEffect(() => {
-    Promise.all([getAdminCategories(), getAdminUsers()]).then(([cats, users]) => {
-      setCategories(cats);
-      setAuthors(users);
-      if (currentUser) setAuthorId(currentUser.id);
-    }).finally(() => setLoadingData(false));
+    let mounted = true;
+    setLoadingData(true);
+    
+    Promise.all([getAdminCategories(), getAdminUsers()])
+      .then(([cats, users]) => {
+        if (!mounted) return;
+        setCategories(cats);
+        setAuthors(users);
+        if (currentUser) setAuthorId(currentUser.id);
+      })
+      .catch(err => {
+        console.error('[ArticleEditor] Initial load error:', err);
+        showToast('Gagal memuat data pendukung.', 'error');
+      })
+      .finally(() => {
+        if (mounted) setLoadingData(false);
+      });
+      
+    return () => { mounted = false; };
   }, [currentUser]);
 
   // Draft recovery
@@ -144,24 +160,31 @@ export default function ArticleEditor() {
     setUploadError(null);
     if (!VALID_IMAGE_TYPES.includes(file.type)) { setUploadError('Format tidak didukung. Gunakan JPG, PNG, atau WebP.'); return; }
     if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) { setUploadError(`Ukuran file terlalu besar. Maksimal ${MAX_FILE_SIZE_MB}MB.`); return; }
+    
     setIsUploading(true);
-    const result = await uploadMediaToSupabase(file, title || file.name);
-    setIsUploading(false);
-    if ('error' in result) { setUploadError(result.error); showToast(result.error, 'error'); return; }
-    setFeaturedImageId(result.id);
-    setFeaturedImage({ url: result.url, alt: result.altText });
-    showToast('Gambar berhasil diunggah');
+    try {
+      const result = await uploadMediaToSupabase(file, title || file.name);
+      if ('error' in result) { 
+        setUploadError(result.error); 
+        showToast(result.error, 'error'); 
+        return; 
+      }
+      setFeaturedImageId(result.id);
+      setFeaturedImage({ url: result.url, alt: result.altText });
+      showToast('Gambar berhasil diunggah');
+    } catch (err: any) {
+      console.error('[ArticleEditor] Upload failed:', err);
+      const msg = err.message || 'Gagal mengunggah gambar.';
+      setUploadError(msg);
+      showToast(msg, 'error');
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
   }, [title]);
 
-  const handleSelectFromMedia = async () => {
-    const media = await getAdminMedia(1);
-    if (media.length > 0) {
-      setFeaturedImageId(media[0].id);
-      setFeaturedImage({ url: media[0].url, alt: media[0].altText || title || 'Featured image' });
-      showToast('Gambar dipilih dari Media Library');
-    } else {
-      showToast('Media library kosong.', 'error');
-    }
+  const handleSelectFromMedia = () => {
+    setIsMediaPickerOpen(true);
   };
 
   const handleRemoveImage = useCallback(() => {
@@ -399,6 +422,18 @@ export default function ArticleEditor() {
           </div>
         </div>
       </div>
+
+      <MediaPickerModal
+        isOpen={isMediaPickerOpen}
+        onClose={() => setIsMediaPickerOpen(false)}
+        onSelect={(m) => {
+          setFeaturedImageId(m.id);
+          setFeaturedImage({ url: m.url, alt: m.altText || title || m.filename });
+          setIsMediaPickerOpen(false);
+          showToast('Gambar dipilih');
+        }}
+        selectedId={featuredImageId}
+      />
     </div>
   );
 }
