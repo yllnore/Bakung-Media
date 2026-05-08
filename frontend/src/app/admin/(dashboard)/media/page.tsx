@@ -101,7 +101,7 @@ export default function MediaLibraryPage() {
   const handleDelete = async () => {
     if (!deleteConfirm) return;
     setIsDeleting(true);
-    const { error: err } = await deleteMedia(deleteConfirm.id, deleteConfirm.storagePath);
+    const { error: err } = await deleteMedia(deleteConfirm.id, deleteConfirm.path);
     setIsDeleting(false);
     setDeleteConfirm(null);
     if (err) { showToast(`Gagal menghapus: ${err}`, 'error'); return; }
@@ -134,8 +134,8 @@ export default function MediaLibraryPage() {
             <p className="text-sm text-ink-soft mb-2">
               File <strong className="text-ink">&ldquo;{deleteConfirm.filename}&rdquo;</strong> akan dihapus dari database dan storage secara permanen.
             </p>
-            {deleteConfirm.storagePath && (
-              <p className="text-xs text-ink-muted mb-5 font-mono">Path: {deleteConfirm.storagePath}</p>
+            {deleteConfirm.path && (
+              <p className="text-xs text-ink-muted mb-5 font-mono">Path: {deleteConfirm.path}</p>
             )}
             <div className="flex gap-2 justify-end">
               <button onClick={() => setDeleteConfirm(null)} disabled={isDeleting} className="px-4 py-2 border border-rule text-ink-soft rounded text-sm font-mono uppercase tracking-widest hover:bg-paper-warm transition-colors disabled:opacity-50">

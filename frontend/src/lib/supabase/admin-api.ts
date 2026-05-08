@@ -573,7 +573,6 @@ export async function uploadMediaToSupabase(
     alt_text: altText || file.name,
     mime_type: file.type,
     size: file.size,
-    storage_path: storagePath,
     path: storagePath,
     uploaded_by: profile.id,
   };
@@ -715,16 +714,16 @@ export interface MediaListItem {
   altText: string;
   createdAt: string;
   type: 'image' | 'document';
-  storagePath: string | null;
+  path: string | null;
 }
 
 export async function getMediaList(limit = 200): Promise<MediaListItem[]> {
   if (!checkSupabase()) return [];
 
-  // Attempt 1: Full query with optional columns (storage_path, deleted_at)
+  // Attempt 1: Full query with optional columns (path, deleted_at)
   const { data, error } = await supabase
     .from('media')
-    .select('id, filename, url, mime_type, size, alt_text, created_at, storage_path, deleted_at')
+    .select('id, filename, url, mime_type, size, alt_text, created_at, path, deleted_at')
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
     .limit(limit);
@@ -768,26 +767,26 @@ function mapMedia(m: any): MediaListItem {
     altText: m.alt_text ?? '',
     createdAt: m.created_at ?? '',
     type: mime.startsWith('image/') ? 'image' : 'document',
-    storagePath: m.storage_path ?? null,
+    path: m.path ?? null,
   };
 }
 
 /**
  * Delete a media record.
- * 1. Try to remove from Supabase Storage (if storagePath known).
+ * 1. Try to remove from Supabase Storage (if path known).
  * 2. Soft-delete via deleted_at, or hard-delete if column missing.
  */
 export async function deleteMedia(
   id: string,
-  storagePath: string | null
+  path: string | null
 ): Promise<{ error: string | null }> {
   if (!checkSupabase()) return { error: 'Supabase belum dikonfigurasi.' };
 
   // 1. Remove from Storage if we have a path
-  if (storagePath) {
+  if (path) {
     const { error: storageErr } = await supabase.storage
       .from('media')
-      .remove([storagePath]);
+      .remove([path]);
     if (storageErr) {
       // Non-fatal — continue to DB delete even if storage fails
       console.warn('[admin-api] storage remove warning:', storageErr.message);
