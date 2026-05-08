@@ -842,24 +842,39 @@ export async function getCategoriesAdmin(): Promise<{ categories: CategoryItem[]
   if (!checkSupabase()) return { categories: [], error: 'Supabase belum dikonfigurasi.' };
 
   try {
-    // 1. Fetch all categories
-    const { data: cats, error: catError } = await supabase
+    // 1. Fetch categories (Primary attempt)
+    let { data: cats, error: catError } = await supabase
       .from('categories')
       .select('id, name, slug, description, sort_order, is_active, created_at')
       .is('deleted_at', null)
       .order('sort_order', { ascending: true })
       .order('name', { ascending: true });
 
-    // Debugging production
-    console.log('[DEBUG] getCategoriesAdmin - cats raw:', cats);
+    // Fallback: If empty results and no error, try without the deleted_at filter
+    // This handles cases where data might be accidentally soft-deleted or column behavior is unexpected
+    if (!catError && (!cats || cats.length === 0)) {
+      console.warn('[DEBUG] getCategoriesAdmin - Primary query empty, trying fallback without deleted_at filter');
+      const { data: fallbackCats, error: fallbackError } = await supabase
+        .from('categories')
+        .select('id, name, slug, description, sort_order, is_active, created_at')
+        .order('name', { ascending: true });
+      
+      if (!fallbackError && fallbackCats && fallbackCats.length > 0) {
+        console.log('[DEBUG] getCategoriesAdmin - Fallback succeeded:', fallbackCats.length, 'items found');
+        cats = fallbackCats;
+      } else {
+        catError = fallbackError;
+      }
+    }
+
     if (catError) {
-      console.error('[DEBUG] getCategoriesAdmin (cats) error:', catError);
-      return { categories: [], error: `Gagal memuat kategori dari database: ${catError.message}` };
+      console.error('[DEBUG] getCategoriesAdmin Error:', catError);
+      return { categories: [], error: `Gagal memuat kategori: ${catError.message}` };
     }
 
     if (!cats || cats.length === 0) {
       const { data: { session } } = await supabase.auth.getSession();
-      console.warn('[DEBUG] getCategoriesAdmin - cats is empty. User session:', session?.user?.email || 'No Session');
+      console.warn('[DEBUG] getCategoriesAdmin - ALL queries returned empty. User:', session?.user?.email || 'No Session');
       return { categories: [], error: null };
     }
 
