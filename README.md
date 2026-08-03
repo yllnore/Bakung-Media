@@ -1,167 +1,145 @@
-<div align="center">
-  <img src="docs/readme/banner.png" alt="Bakung Media Banner" width="100%" />
-
-  <br />
-  <br />
-
-  <img src="docs/readme/logo.png" alt="Bakung Media Logo" width="120" />
-
-  # Bakung Media
-  **A Premium Digital News Portal & Serverless CMS Architecture**
-
-  [![Next.js](https://img.shields.io/badge/Next.js-16.2.4-black?style=flat-square&logo=next.js)](https://nextjs.org/)
-  [![Supabase](https://img.shields.io/badge/Supabase-Database%20%7C%20Auth%20%7C%20Storage-3ECF8E?style=flat-square&logo=supabase)](https://supabase.com/)
-  [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers%20%7C%20OpenNext-F38020?style=flat-square&logo=cloudflare)](https://workers.cloudflare.com/)
-  [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=flat-square&logo=tailwind-css)](https://tailwindcss.com/)
-  [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
-</div>
-
-<br />
-
-## 📖 Overview
-
-**Bakung Media** is a modern, high-performance digital news portal built with a serverless-first architecture. It features a public-facing editorial website optimized for speed and SEO, coupled with a robust internal Content Management System (CMS) designed for editorial teams.
-
-The project leverages the power of **Next.js App Router**, seamlessly integrated with **Supabase** for PostgreSQL database, Authentication, and Object Storage, and is deployed globally on the edge using **Cloudflare Workers** via OpenNext.
+# Bakung Media
+> **Portal Berita Digital Premium dengan Arsitektur Serverless & CMS Terintegrasi**
 
 ---
 
-## ✨ Main Features
+## 📖 Deskripsi Proyek
 
-### 🗞️ Public Portal
-- **Server-Side Rendered (SSR) & Dynamic Routing**: Always serves fresh, SEO-friendly content.
-- **Editorial Design System**: Premium, typography-focused UI tailored for reading experiences.
-- **Dynamic Categorization**: Real-time filtering by topics (*Nasional, Daerah, Ekonomi, Teknologi, Lifestyle, Opini*).
-- **View Counters & Popularity**: Tracks article engagement to dynamically generate "Trending" sections.
-- **Responsive & Accessible**: Fluid layouts adapting to all screen sizes.
+**Bakung Media** adalah platform portal berita digital modern berkinerja tinggi yang dirancang dengan pendekatan arsitektur *serverless-first*. Proyek ini terdiri dari situs berita publik yang dioptimalkan untuk kecepatan akses dan SEO (Search Engine Optimization), serta sistem manajemen konten internal (Content Management System / CMS) yang dirancang khusus untuk efisiensi alur kerja tim redaksi.
 
-### 🛡️ Admin CMS (Dashboard Manggala)
-- **Role-Based Authentication**: Secured via Supabase Auth (Admin/Editor roles).
-- **Rich Text Editing**: Powered by Tiptap for seamless content creation.
-- **Media Library**: Direct integration with Supabase Storage for image uploads and management.
-- **Audit Logging**: Automated tracking of all CMS activities (Create, Update, Delete) for accountability.
-- **Dashboard Analytics**: Real-time overview of publication statuses, drafts, and recent activities.
+Aplikasi ini menggunakan teknologi **Next.js App Router** untuk menyajikan konten dinamis secara cepat, yang terhubung langsung dengan layanan **Supabase** untuk basis data PostgreSQL, autentikasi pengguna, dan penyimpanan media. Seluruh infrastruktur ini dideploy secara global di jaringan edge menggunakan **Cloudflare Workers** melalui OpenNext untuk memastikan latensi minimal bagi pembaca di mana pun.
+
+---
+
+## ✨ Fitur Utama
+
+### 🌐 Portal Publik (Front-End)
+*   **Server-Side Rendering (SSR) & Dynamic Routing**: Menyajikan konten berita terbaru secara instan dengan indeksasi SEO yang optimal.
+*   **Desain Editorial Premium**: Antarmuka pengguna yang fokus pada kenyamanan membaca dan tipografi yang elegan.
+*   **Kategorisasi Berita Dinamis**: Fitur filter berita secara real-time berdasarkan topik (*Nasional, Daerah, Ekonomi, Teknologi, Lifestyle, Opini*).
+*   **Penghitung Tayangan (View Counter)**: Pelacakan interaksi pembaca secara dinamis untuk mengidentifikasi berita terpopuler (*Trending*).
+*   **Desain Responsif**: Tata letak yang adaptif dan optimal di semua perangkat (ponsel, tablet, desktop).
+
+### 🔑 Panel Admin & CMS (Dashboard Manggala)
+*   **Autentikasi Berbasis Peran**: Pengamanan akses CMS menggunakan Supabase Auth dengan hak akses spesifik (*Admin/Editor*).
+*   **Editor Teks Kaya (Rich Text Editor)**: Pembuatan dan penyuntingan artikel yang intuitif didukung oleh Tiptap Editor.
+*   **Pustaka Media Terintegrasi**: Manajemen pengunggahan dan penyimpanan aset gambar langsung ke Supabase Storage.
+*   **Log Aktivitas (Audit Logging)**: Pencatatan otomatis untuk setiap aksi pembuatan, pembaruan, dan penghapusan artikel demi transparansi tim editorial.
+*   **Dasbor Analitis**: Visualisasi data ringkas mengenai status publikasi, draf berita, dan aktivitas terbaru.
 
 ---
 
 ## 🛠️ Tech Stack
 
-### Frontend & Core
-- **Framework**: [Next.js 16.2.4](https://nextjs.org/) (App Router)
-- **Language**: [TypeScript](https://www.typescriptlang.org/)
-- **Styling**: [Tailwind CSS v4](https://tailwindcss.com/)
-- **Animations**: [GSAP](https://gsap.com/) & [Framer Motion](https://www.framer.com/motion/)
-- **Icons**: [Lucide React](https://lucide.dev/)
-- **Editor**: [Tiptap](https://tiptap.dev/)
+Komponen teknologi yang digunakan dalam pengembangan Bakung Media:
 
-### Backend & Infrastructure
-- **Database**: [Supabase PostgreSQL](https://supabase.com/database)
-- **Authentication**: [Supabase Auth](https://supabase.com/auth)
-- **Storage**: [Supabase Storage](https://supabase.com/storage)
-- **Deployment**: [Cloudflare Workers](https://workers.cloudflare.com/) (via OpenNext)
-- *(Note: A legacy NestJS implementation exists in the `/backend` directory, but the architecture has been modernized to a direct Supabase serverless integration).*
+### Front-End & Core
+*   **Framework Utama**: Next.js (App Router)
+*   **Bahasa Pemrograman**: TypeScript
+*   **Framework CSS**: Tailwind CSS
+*   **Library Animasi**: GSAP & Framer Motion
+*   **Ikonografi**: Lucide React
+*   **Editor Komponen**: Tiptap Editor
+
+### Back-End & Infrastruktur
+*   **Basis Data**: Supabase PostgreSQL
+*   **Autentikasi**: Supabase Auth
+*   **Penyimpanan Aset**: Supabase Storage
+*   **Layanan Deployment**: Cloudflare Workers (melalui OpenNext)
+*   *Catatan: Repositori ini juga memuat folder backend legacy berbasis NestJS, namun arsitektur aktif saat ini telah dimodernisasi menggunakan integrasi serverless langsung ke Supabase.*
 
 ---
 
-## 📂 Folder Structure
+## 📂 Struktur Direktori
+
+Berikut adalah ringkasan struktur folder utama proyek Bakung Media:
 
 ```text
 bakung-media/
-├── docs/                     # Documentation and visual assets
+├── docs/                     # Dokumentasi proyek dan aset pendukung
 │   └── readme/
-├── frontend/                 # Main Next.js Application
+├── frontend/                 # Aplikasi Utama Next.js
 │   ├── src/
-│   │   ├── app/              # Next.js App Router (Public & Admin routes)
-│   │   ├── components/       # Reusable UI components
-│   │   ├── lib/              # Core logic, Supabase clients (admin-api, public-api)
-│   │   └── styles/           # Global CSS and Tailwind directives
-│   ├── scripts/              # Utility scripts for database seeding/population
-│   ├── public/               # Static assets
-│   ├── wrangler.jsonc        # Cloudflare Workers configuration
+│   │   ├── app/              # Next.js App Router (Halaman Publik & Rute Admin)
+│   │   ├── components/       # Komponen UI yang dapat digunakan kembali
+│   │   ├── lib/              # Logika inti & klien Supabase (admin-api, public-api)
+│   │   └── styles/           # Direktif global CSS dan konfigurasi Tailwind
+│   ├── scripts/              # Skrip pembantu untuk seeding database
+│   ├── public/               # Aset statis aplikasi
+│   ├── wrangler.jsonc        # Konfigurasi deploy Cloudflare Workers
 │   └── package.json
-└── backend/                  # Legacy NestJS API (Deprecated in favor of full Supabase)
+└── backend/                  # API NestJS Legacy (Deprecated / Tidak digunakan lagi)
 ```
 
 ---
 
-## 📸 Previews
+## 🚀 Panduan Memulai & Instalasi Lokal
 
-### Public Portal
-<img src="docs/readme/preview-home.png" alt="Bakung Media Homepage" width="100%" style="border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);" />
+Ikuti langkah-langkah di bawah ini untuk menjalankan proyek Bakung Media di lingkungan lokal Anda.
 
-### Admin CMS Dashboard
-<img src="docs/readme/preview-admin.png" alt="Admin Dashboard" width="100%" style="border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);" />
+### Prasyarat
+*   Node.js (versi 18 atau lebih baru)
+*   Paket manajer `npm` atau `yarn`
+*   Proyek Supabase yang aktif (Database, Auth, dan Storage terkonfigurasi)
 
----
-
-## 🚀 Installation & Local Setup
-
-### Prerequisites
-- Node.js (v18 or higher)
-- npm or yarn
-- A Supabase Project (Database, Auth, Storage configured)
-
-### 1. Clone the repository
+### 1. Kloning Repositori
 ```bash
 git clone https://github.com/yllnore/Bakung-Media.git
 cd Bakung-Media/frontend
 ```
 
-### 2. Install Dependencies
+### 2. Instalasi Dependensi
 ```bash
 npm install
 ```
 
-### 3. Environment Variables
-Create a `.env.local` file in the `frontend` directory based on your Supabase configuration:
-
+### 3. Konfigurasi Environment Variables
+Buat sebuah file baru bernama `.env.local` di dalam folder `frontend` dan lengkapi konfigurasi Supabase Anda:
 ```env
 # Supabase Configuration
-NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+NEXT_PUBLIC_SUPABASE_URL=https://project-id-anda.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=anon-key-anda
 
-# Site URLs
+# URL Situs
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
-### 4. Run the Development Server
+### 4. Menjalankan Server Pengembangan
 ```bash
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) for the public portal and [http://localhost:3000/admin/login](http://localhost:3000/admin/login) for the CMS.
+Buka browser Anda dan akses:
+*   **Portal Publik**: [http://localhost:3000](http://localhost:3000)
+*   **Panel CMS Admin**: [http://localhost:3000/admin/login](http://localhost:3000/admin/login)
 
 ---
 
-## ☁️ Build & Deployment
+## ☁️ Panduan Deployment
 
-This project is configured for edge deployment on Cloudflare Workers using OpenNext.
+Proyek ini telah dikonfigurasi untuk dijalankan pada jaringan global Edge Cloudflare Workers dengan OpenNext.
 
-1. Authenticate with Cloudflare:
+1. Hubungkan akun Cloudflare Anda:
    ```bash
    npx wrangler login
    ```
-2. Build and Deploy:
+2. Lakukan build dan publikasi aplikasi:
    ```bash
    npm run deploy
    ```
-*Ensure environment variables are configured in the Cloudflare Dashboard for the production worker (`bakung-media`).*
+*Pastikan Anda telah memasukkan environment variables yang sesuai pada Dashboard Cloudflare untuk Worker `bakung-media` Anda.*
 
 ---
 
-## 🔧 Troubleshooting
+## 🔧 Pemecahan Masalah (Troubleshooting)
 
-- **Articles not showing on Homepage**: Ensure the Next.js routes are rendering dynamically. The project utilizes `export const dynamic = "force-dynamic"` to bypass aggressive static caching. Also, check that the `status` column in Supabase is strictly `'published'`.
-- **Media Upload Fails**: Verify that the Supabase Storage bucket (`media`) has the correct RLS (Row Level Security) policies allowing `INSERT` for authenticated users.
-
----
-
-## 🔮 Future Improvements / Roadmap
-- Implementation of full-text search utilizing Supabase's `tsvector`.
-- User commenting system and engagement metrics.
-- Automated newsletter integration.
-- Advanced role-based access control (RBAC) separating "Editor" and "Author" privileges.
+*   **Artikel Tidak Muncul di Beranda**: Pastikan rute Next.js dirender secara dinamis. Proyek ini menggunakan deklarasi `export const dynamic = "force-dynamic"` untuk menghindari caching statis yang agresif. Selain itu, pastikan status artikel di Supabase telah diatur sebagai `'published'`.
+*   **Gagal Mengunggah Media**: Periksa kembali kebijakan RLS (Row Level Security) pada bucket penyimpanan `media` di Supabase Anda. Pastikan pengguna yang terautentikasi memiliki izin untuk melakukan aksi `INSERT`.
 
 ---
 
-## ✍️ Credits
-Developed and maintained by the **Bakung Media Technical Team**. Built with a focus on delivering high-quality journalistic content through modern, scalable web technologies.
+## 👨‍💻 Penulis & Kontak
+
+Proyek ini dikembangkan oleh **Yllnore** sebagai bagian dari portofolio profesional untuk menunjukkan keahlian dalam pengembangan aplikasi web modern berskala besar menggunakan arsitektur modern serverless.
+
+*   **GitHub**: [github.com/yllnore](https://github.com/yllnore)
+*   **Email**: yllnore@example.com
