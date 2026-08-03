@@ -34,7 +34,7 @@ export default async function Home() {
   );
 
   return (
-    <div className="min-h-screen bg-[var(--color-paper)]">
+    <div className="min-h-screen bg-[var(--color-paper)]" suppressHydrationWarning>
       {/* 1. Dynamic Hero Section */}
       {heroArticle ? (
         <section className="bg-[var(--color-ink)] text-[var(--color-paper)] pt-24 pb-20 px-4 sm:px-6 lg:px-8">

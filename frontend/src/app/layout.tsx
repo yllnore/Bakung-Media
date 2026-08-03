@@ -35,8 +35,9 @@ export default function RootLayout({
     <html
       lang="id"
       className={`${playfair.variable} ${sourceSerif.variable} ${jetbrainsMono.variable} antialiased scroll-smooth`}
+      suppressHydrationWarning
     >
-      <body className="min-h-screen bg-paper text-ink font-serif flex flex-col">
+      <body className="min-h-screen bg-paper text-ink font-serif flex flex-col" suppressHydrationWarning>
         {children}
       </body>
     </html>

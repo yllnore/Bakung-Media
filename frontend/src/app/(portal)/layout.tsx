@@ -7,12 +7,16 @@ export default function PublicLayout({
   children: React.ReactNode;
 }) {
   return (
-    <>
-      <Header />
-      <main className="flex-1 w-full max-w-7xl mx-auto">
+    <div suppressHydrationWarning>
+      <div suppressHydrationWarning>
+        <Header />
+      </div>
+      <main className="flex-1 w-full max-w-7xl mx-auto" suppressHydrationWarning>
         {children}
       </main>
-      <Footer />
-    </>
+      <div suppressHydrationWarning>
+        <Footer />
+      </div>
+    </div>
   );
 }
