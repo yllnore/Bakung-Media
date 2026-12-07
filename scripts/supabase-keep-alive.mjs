@@ -67,6 +67,14 @@ async function main() {
   const totalRows = Array.isArray(rows) ? rows.length : 0;
   console.log(`Current row count in "${TABLE_NAME}": ${totalRows}.`);
 
+  // Also perform lightweight read queries on core tables so Supabase registers steady read+write activity.
+  for (const table of ['categories', 'articles']) {
+    const sample = await supabaseRequest(baseUrl, serviceKey, `${table}?select=id&limit=1`, {
+      method: 'GET',
+    });
+    console.log(`Checked "${table}" (returned ${Array.isArray(sample) ? sample.length : 0} row).`);
+  }
+
   if (totalRows > MAX_ROWS) {
     const excessCount = totalRows - MAX_ROWS;
     const idsToDelete = rows.slice(0, excessCount).map((row) => row.id);
